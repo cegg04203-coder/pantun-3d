@@ -2722,7 +2722,10 @@
       if (camera.position.y < 0.62) camera.position.y = 0.62;
       if (camera.position.z < -0.25) camera.position.z = -0.25;
 
-      composer.render();
+      // Direct render (EffectComposer/bloom produced a black rectangle over
+      // the right half of the viewport in some browsers; other scenes in
+      // this collection render directly and are unaffected.)
+      renderer.render(scene, camera);
     }
 
     applyAtmosphere(0.0);
