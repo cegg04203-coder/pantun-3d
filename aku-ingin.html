@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Aku Ingin · Sapardi Djoko Damono · 3D 诗歌微缩场景</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper-bg: rgba(247, 243, 234, 0.92);
+      --paper-solid: rgba(249, 246, 239, 0.97);
+      --paper-border: rgba(168, 152, 128, 0.34);
+      --ink-main: #2b2926;
+      --ink-sub: #5f5b54;
+      --ink-muted: #847e74;
+      --ember-accent: #b85d28;
+      --ember-soft: rgba(184, 93, 40, 0.12);
+      --rain-accent: #426478;
+      --rain-soft: rgba(66, 100, 120, 0.12);
+      --hud-dark: rgba(24, 31, 39, 0.62);
+      --hud-border: rgba(226, 232, 240, 0.18);
+      --hud-text: #eef1f4;
+      --hud-active: rgba(214, 134, 76, 0.88);
+      --shadow-soft: 0 14px 36px rgba(12, 18, 25, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a232c;
+      font-family: "Inter", "Noto Serif SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--hud-text);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Loading veil */
+    #loading-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: radial-gradient(circle at 50% 42%, #263442 0%, #161f28 100%);
+      color: #e6dfd2;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #loading-veil.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .load-title {
+      font-family: "Cormorant Garamond", "Noto Serif SC", serif;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+    }
+    .load-sub {
+      font-size: 13px;
+      color: rgba(230, 223, 210, 0.68);
+      letter-spacing: 0.1em;
+    }
+
+    /* HUD container */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    body.pure-mode #hud-layer {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: max(16px, env(safe-area-inset-top)) 18px 0 18px;
+      pointer-events: none;
+    }
+
+    .brand-title {
+      pointer-events: auto;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: var(--hud-dark);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--hud-border);
+      box-shadow: 0 8px 24px rgba(10, 16, 24, 0.2);
+    }
+    .brand-title h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #f6efe3;
+      line-height: 1.15;
+    }
+    .brand-title p {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: rgba(235, 230, 220, 0.72);
+      letter-spacing: 0.04em;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid var(--hud-border);
+      background: var(--hud-dark);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--hud-text);
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.22s ease, border-color 0.22s ease, transform 0.16s ease, color 0.22s ease;
+      white-space: nowrap;
+    }
+    .hud-btn:hover {
+      background: rgba(38, 49, 61, 0.78);
+      border-color: rgba(242, 224, 198, 0.34);
+    }
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+    .hud-btn.active {
+      background: var(--hud-active);
+      border-color: rgba(255, 224, 192, 0.55);
+      color: #fffdf9;
+    }
+
+    .btn-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(238, 241, 244, 0.45);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .hud-btn.active .btn-dot {
+      background: #fff3dd;
+      box-shadow: 0 0 8px rgba(255, 228, 178, 0.9);
+    }
+
+    /* Pure Mode Restore Pill */
+    #btn-exit-pure {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      right: 18px;
+      z-index: 40;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    body.pure-mode #btn-exit-pure {
+      opacity: 0.92;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* Study Card (Warm Rice-Paper Translucent Floating Card) */
+    .study-card {
+      position: absolute;
+      top: 82px;
+      left: 18px;
+      width: min(404px, calc(100vw - 36px));
+      max-height: calc(100vh - 176px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      pointer-events: auto;
+      background: var(--paper-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--paper-border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-soft);
+      color: var(--ink-main);
+      transform-origin: top left;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px) scale(0.98);
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
+    }
+    .study-card.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+
+    .card-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid rgba(154, 138, 114, 0.22);
+    }
+    .card-meta-title {
+      font-family: "Cormorant Garamond", "Noto Serif SC", serif;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--ink-main);
+      line-height: 1.2;
+    }
+    .card-meta-sub {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+    }
+    .card-close {
+      appearance: none;
+      border: none;
+      background: rgba(132, 118, 98, 0.14);
+      color: var(--ink-sub);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .card-close:hover {
+      background: rgba(132, 118, 98, 0.25);
+      color: var(--ink-main);
+    }
+
+    .card-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px 16px;
+    }
+    .card-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .card-scroll::-webkit-scrollbar-thumb {
+      background: rgba(132, 118, 98, 0.26);
+      border-radius: 99px;
+    }
+
+    .stanza-block {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed rgba(154, 138, 114, 0.26);
+    }
+    .stanza-block:last-of-type {
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: none;
+    }
+
+    .stanza-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .tag-ember {
+      background: var(--ember-soft);
+      color: var(--ember-accent);
+    }
+    .tag-rain {
+      background: var(--rain-soft);
+      color: var(--rain-accent);
+    }
+
+    .poem-id {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 16.5px;
+      line-height: 1.62;
+      color: var(--ink-main);
+      font-weight: 500;
+    }
+    .poem-zh {
+      margin-top: 5px;
+      font-family: "Noto Serif SC", serif;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--ink-sub);
+    }
+
+    .vocab {
+      display: inline;
+      cursor: pointer;
+      color: var(--ember-accent);
+      border-bottom: 1.5px dashed rgba(184, 93, 40, 0.62);
+      padding: 0 1px 1px;
+      border-radius: 3px;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .vocab.cool {
+      color: var(--rain-accent);
+      border-bottom-color: rgba(66, 100, 120, 0.62);
+    }
+    .vocab:hover,
+    .vocab.active {
+      background: rgba(184, 93, 40, 0.15);
+    }
+    .vocab.cool:hover,
+    .vocab.cool.active {
+      background: rgba(66, 100, 120, 0.15);
+    }
+
+    .card-hint {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+      padding-top: 2px;
+    }
+
+    /* Pinned Bottom Vocab Gloss Bar (always immediately visible on mobile without scrolling) */
+    .vocab-gloss {
+      flex-shrink: 0;
+      display: none;
+      padding: 11px 15px 13px;
+      background: var(--paper-solid);
+      border-top: 1px solid rgba(168, 136, 98, 0.34);
+      box-shadow: 0 -8px 20px rgba(42, 34, 24, 0.08);
+    }
+    .vocab-gloss.visible {
+      display: block;
+    }
+    .gloss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .gloss-term {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink-main);
+    }
+    .gloss-meaning {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ember-accent);
+      margin-left: 6px;
+    }
+    .gloss-close {
+      appearance: none;
+      border: none;
+      background: rgba(132, 118, 98, 0.14);
+      color: var(--ink-sub);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .gloss-note {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-sub);
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: absolute;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: calc(100vw - 20px);
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--hud-dark);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--hud-border);
+      box-shadow: 0 8px 24px rgba(10, 16, 24, 0.24);
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(238, 241, 244, 0.82);
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.22s ease, color 0.22s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+    .pill-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .pill-btn.active {
+      background: var(--hud-active);
+      color: #fffdf9;
+    }
+    .pill-btn.time-btn.active {
+      background: rgba(88, 126, 148, 0.85);
+    }
+
+    /* Subtle Toast */
+    #toast-pill {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 35;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(24, 31, 39, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 236, 212, 0.2);
+      color: #f3ece0;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
+    }
+    #toast-pill.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile Portrait Adaptive Layout */
+    @media (max-width: 680px) {
+      .top-bar {
+        padding: max(12px, env(safe-area-inset-top)) 10px 0 10px;
+        gap: 8px;
+      }
+      .brand-title {
+        padding: 7px 11px;
+        border-radius: 12px;
+      }
+      .brand-title h1 {
+        font-size: 16.5px;
+      }
+      .brand-title p {
+        font-size: 10.5px;
+      }
+      .top-actions {
+        gap: 5px;
+      }
+      .hud-btn {
+        font-size: 11.5px;
+        padding: 7px 10px;
+      }
+      .study-card {
+        top: auto;
+        left: 50%;
+        bottom: calc(max(12px, env(safe-area-inset-bottom)) + 98px);
+        transform: translateX(-50%) translateY(10px);
+        transform-origin: bottom center;
+        width: calc(100vw - 20px);
+        max-height: min(44vh, calc(100vh - 188px));
+        border-radius: 16px;
+      }
+      .study-card.open {
+        transform: translateX(-50%) translateY(0);
+      }
+      .bottom-dock {
+        bottom: max(10px, env(safe-area-inset-bottom));
+        flex-direction: column;
+        gap: 6px;
+        width: calc(100vw - 16px);
+      }
+      .dock-group {
+        max-width: 100%;
+        overflow-x: auto;
+      }
+      .pill-btn {
+        font-size: 12px;
+        padding: 6.5px 11px;
+      }
+      #toast-pill {
+        bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px);
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loading-veil">
+    <div class="load-title">Aku Ingin</div>
+    <div class="load-sub">Sapardi Djoko Damono · 暮雨檐廊微缩庭院加载中…</div>
+  </div>
+
+  <canvas id="scene-canvas"></canvas>
+
+  <button id="btn-exit-pure" class="hud-btn" type="button">显示界面</button>
+
+  <div id="hud-layer">
+    <header class="top-bar">
+      <div class="brand-title">
+        <h1>Aku Ingin</h1>
+        <p>Sapardi Djoko Damono · 我想简单地爱你</p>
+      </div>
+      <div class="top-actions">
+        <button id="btn-study" class="hud-btn" type="button" aria-expanded="false">研习卡片</button>
+        <button id="btn-sound" class="hud-btn" type="button" aria-pressed="false" title="快捷键 M">
+          <span class="btn-dot"></span><span id="sound-label">声音关</span>
+        </button>
+        <button id="btn-pure" class="hud-btn" type="button" title="快捷键 H">纯净视角</button>
+      </div>
+    </header>
+
+    <aside id="study-card" class="study-card" aria-label="诗歌双语研习卡片">
+      <div class="card-header">
+        <div>
+          <div class="card-meta-title">Aku Ingin · 我想简单地爱你</div>
+          <div class="card-meta-sub">Sapardi Djoko Damono (1989) · 印尼现代主义抒情诗</div>
+        </div>
+        <button id="btn-close-card" class="card-close" type="button" aria-label="关闭研习卡片">&times;</button>
+      </div>
+
+      <div class="card-scroll">
+        <div class="stanza-block">
+          <span class="stanza-tag tag-ember">第一诗节 · 木柴与余烬</span>
+          <div class="poem-id">
+            Aku ingin mencintaimu dengan <span class="vocab" data-key="sederhana">sederhana</span><br />
+            dengan kata yang <span class="vocab" data-key="tak-sempat">tak sempat</span> diucapkan<br />
+            <span class="vocab" data-key="kayu-api">kayu kepada api</span> yang menjadikannya <span class="vocab" data-key="abu">abu</span>
+          </div>
+          <div class="poem-zh">
+            我想简简单单地爱你<br />
+            用那些来不及说出的话语<br />
+            像木柴对将它化为灰烬的火
+          </div>
+        </div>
+
+        <div class="stanza-block">
+          <span class="stanza-tag tag-rain">第二诗节 · 云朵与细雨</span>
+          <div class="poem-id">
+            Aku ingin mencintaimu dengan sederhana<br />
+            dengan <span class="vocab cool" data-key="isyarat">isyarat</span> yang tak sempat disampaikan<br />
+            <span class="vocab cool" data-key="awan-hujan">awan kepada hujan</span> yang <span class="vocab cool" data-key="tiada">menjadikannya tiada</span>
+          </div>
+          <div class="poem-zh">
+            我想简简单单地爱你<br />
+            用那些来不及传达的暗号<br />
+            像云朵对将它化为乌有的雨
+          </div>
+        </div>
+
+        <p class="card-hint">轻触上方虚线词条，即刻查看释义与意象赏析。快捷键：<b>M</b> 切换雨声炭火，<b>H</b> 切换纯净视角。</p>
+      </div>
+
+      <div id="vocab-gloss" class="vocab-gloss" aria-live="polite">
+        <div class="gloss-head">
+          <div>
+            <span id="gloss-term" class="gloss-term"></span>
+            <span id="gloss-meaning" class="gloss-meaning"></span>
+          </div>
+          <button id="btn-close-gloss" class="gloss-close" type="button" aria-label="收起词条释义">&times;</button>
+        </div>
+        <div id="gloss-note" class="gloss-note"></div>
+      </div>
+    </aside>
+
+    <nav class="bottom-dock" aria-label="镜头与天时切换">
+      <div class="dock-group" role="group" aria-label="镜头预设">
+        <button class="pill-btn cam-btn active" data-cam="courtyard" type="button">庭院全景</button>
+        <button class="pill-btn cam-btn" data-cam="embers" type="button">余烬微光</button>
+        <button class="pill-btn cam-btn" data-cam="clouds" type="button">雨云远望</button>
+      </div>
+      <div class="dock-group" role="group" aria-label="天时氛围">
+        <button class="pill-btn time-btn active" data-time="rain" type="button">暮雨余温</button>
+        <button class="pill-btn time-btn" data-time="clearing" type="button">雾散微光</button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="toast-pill" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. DETERMINISTIC NOISE & PROCEDURAL CANVAS PBR TEXTURES
+    // =========================================================================
+    function hash2(x, y) {
+      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+
+    function noise2D(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy);
+      const b = hash2(ix + 1, iy);
+      const c = hash2(ix, iy + 1);
+      const d = hash2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    function fbm(x, y, oct = 4) {
+      let val = 0, amp = 0.5, freq = 1.0;
+      for (let i = 0; i < oct; i++) {
+        val += amp * noise2D(x * freq, y * freq);
+        freq *= 2.03;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    function makeCanvasTex(canvas, isSRGB = true, rx = 1, ry = 1) {
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(rx, ry);
+      tex.colorSpace = isSRGB ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // 1a. Wet Bluestone Flagstones + Mossy Crevices PBR (青石板与苔缝)
+    function createBluestonePBR() {
+      const size = 512;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      const cRough = document.createElement('canvas');
+      cDiff.width = cBump.width = cRough.width = size;
+      cDiff.height = cBump.height = cRough.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const rCtx = cRough.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+
+      const cols = 4, rows = 4;
+      const cellW = size / cols, cellH = size / rows;
+
+      for (let y = 0; y < size; y++) {
+        const row = Math.floor(y / cellH);
+        const ly = (y % cellH) / cellH;
+        const xOff = (row % 2) * (cellW * 0.5);
+        for (let x = 0; x < size; x++) {
+          const sx = (x + xOff) % size;
+          const col = Math.floor(sx / cellW);
+          const lx = (sx % cellW) / cellW;
+          const idx = (y * size + x) * 4;
+
+          const edgeDist = Math.min(lx, 1 - lx, ly, 1 - ly);
+          const jitter = (noise2D(x * 0.08, y * 0.08) - 0.5) * 0.018;
+          const isGroove = (edgeDist + jitter) < 0.038;
+
+          const tileTone = (hash2(col * 3.1, row * 5.7) - 0.5) * 16;
+          const grain = fbm(x * 0.055 + col * 4.1, y * 0.055 + row * 3.3, 4);
+          const micro = noise2D(x * 0.42, y * 0.42);
+          const dampPatch = fbm(x * 0.018 + 11.2, y * 0.018 + 5.6, 3);
+          const mossNoise = fbm(x * 0.09 + 21.4, y * 0.09 + 7.2, 3);
+
+          let r, g, b, bv, rv;
+          if (isGroove) {
+            const hasMoss = mossNoise > 0.46;
+            r = hasMoss ? 46 + mossNoise * 22 : 34 + micro * 10;
+            g = hasMoss ? 64 + mossNoise * 30 : 38 + micro * 10;
+            b = hasMoss ? 40 + mossNoise * 14 : 42 + micro * 10;
+            bv = 42 + Math.floor(micro * 35);
+            rv = 242; // ~0.95 matte in crevices
+          } else {
+            // Subtle slate bluestone color (cool blue-grey, darkened slightly in damp patches)
+            const damp = dampPatch > 0.52 ? (dampPatch - 0.52) * 0.55 : 0;
+            const base = 66 + tileTone + (grain - 0.5) * 28 + (micro - 0.5) * 12;
+            r = base * (0.90 - damp * 0.22);
+            g = base * (0.98 - damp * 0.20);
+            b = base * (1.08 - damp * 0.16);
+
+            // Soft mossy creep near stone edges
+            if (edgeDist < 0.12 && mossNoise > 0.54) {
+              const mk = (1 - edgeDist / 0.12) * (mossNoise - 0.54) * 1.45;
+              const m = Math.min(0.68, mk);
+              r = r * (1 - m) + 54 * m;
+              g = g * (1 - m) + 74 * m;
+              b = b * (1 - m) + 46 * m;
+            }
+            // Irregular shallow rainwater puddle pools across the flagstones
+            const puddleN = fbm(x * 0.011 + 3.4, y * 0.011 + 8.9, 3);
+            const puddle = Math.max(0, Math.min(1, (puddleN - 0.56) / 0.16));
+            if (puddle > 0.02) {
+              // Shallow water slightly deepens stone tone and flattens micro-bump
+              r *= (1 - puddle * 0.18);
+              g *= (1 - puddle * 0.15);
+              b *= (1 - puddle * 0.10);
+            }
+            const rawBv = 140 + (grain - 0.5) * 80 + (micro - 0.5) * 35;
+            bv = Math.floor(rawBv * (1 - puddle * 0.78) + 185 * (puddle * 0.78));
+            // Matte damp stone (0.78-0.91) transitioning smoothly to glossy shallow puddles (0.12-0.24)
+            const matteRv = 228 - damp * 32 + (micro - 0.5) * 14;
+            const wetRv = 34 + micro * 24;
+            rv = Math.floor(matteRv * (1 - puddle) + wetRv * puddle);
+          }
+
+          dImg.data[idx]     = Math.max(0, Math.min(255, Math.floor(r)));
+          dImg.data[idx + 1] = Math.max(0, Math.min(255, Math.floor(g)));
+          dImg.data[idx + 2] = Math.max(0, Math.min(255, Math.floor(b)));
+          dImg.data[idx + 3] = 255;
+
+          bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = Math.max(0, Math.min(255, bv));
+          bImg.data[idx + 3] = 255;
+
+          const rc = Math.max(28, Math.min(244, rv));
+          rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rc;
+          rImg.data[idx + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 3, 3),
+        bumpMap: makeCanvasTex(cBump, false, 3, 3),
+        roughnessMap: makeCanvasTex(cRough, false, 3, 3)
+      };
+    }
+
+    // 1b. Damp Moss & Forest Earth PBR (周围苔藓地基)
+    function createMossGroundPBR() {
+      const size = 256;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cDiff.width = cBump.width = size;
+      cDiff.height = cBump.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const n1 = fbm(x * 0.045, y * 0.045, 4);
+          const n2 = noise2D(x * 0.35 + 11, y * 0.35 + 23);
+          const moss = Math.max(0, Math.min(1, (n1 - 0.32) * 1.6));
+          const r = 34 * (1 - moss) + 46 * moss + (n2 - 0.5) * 14;
+          const g = 38 * (1 - moss) + 64 * moss + (n2 - 0.5) * 16;
+          const b = 33 * (1 - moss) + 42 * moss + (n2 - 0.5) * 10;
+          dImg.data[i]     = Math.max(0, Math.min(255, Math.floor(r)));
+          dImg.data[i + 1] = Math.max(0, Math.min(255, Math.floor(g)));
+          dImg.data[i + 2] = Math.max(0, Math.min(255, Math.floor(b)));
+          dImg.data[i + 3] = 255;
+          const bv = Math.floor((n1 * 0.65 + n2 * 0.35) * 255);
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 10, 10),
+        bumpMap: makeCanvasTex(cBump, false, 10, 10)
+      };
+    }
+
+    // 1c. Dark Aged Nusantara Teak Timber PBR (深木色屋檐廊柱)
+    function createDarkTimberPBR(darker = false) {
+      const size = 256;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cDiff.width = cBump.width = size;
+      cDiff.height = cBump.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const grain = fbm(x * 0.035, y * 0.24, 4);
+          const ring = Math.sin(x * 0.12 + grain * 6.5) * 0.5 + 0.5;
+          const fine = noise2D(x * 0.6, y * 0.12);
+          const seam = (x % 64) < 2 ? 0.65 : 1.0;
+          const base = darker ? 42 : 58;
+          const t = (base + ring * 18 + (fine - 0.5) * 12) * seam;
+          dImg.data[i]     = Math.max(0, Math.min(255, Math.floor(t * 1.15)));
+          dImg.data[i + 1] = Math.max(0, Math.min(255, Math.floor(t * 0.84)));
+          dImg.data[i + 2] = Math.max(0, Math.min(255, Math.floor(t * 0.64)));
+          dImg.data[i + 3] = 255;
+
+          const bv = Math.floor((ring * 0.5 + fine * 0.5) * 230 * seam);
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 2, 2),
+        bumpMap: makeCanvasTex(cBump, false, 2, 2)
+      };
+    }
+
+    // 1d. Dark Slate / Clay Eaves Roof Shingles PBR
+    function createRoofTilePBR() {
+      const size = 256;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cDiff.width = cBump.width = size;
+      cDiff.height = cBump.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        const row = Math.floor(y / 32);
+        const ly = (y % 32) / 32;
+        for (let x = 0; x < size; x++) {
+          const sx = (x + (row % 2) * 16) % size;
+          const lx = (sx % 32) / 32;
+          const i = (y * size + x) * 4;
+          const n = fbm(x * 0.08, y * 0.08, 3);
+          const ridge = Math.sin(lx * Math.PI);
+          const shadow = ly < 0.14 ? 0.62 : 1.0;
+          const v = (38 + ridge * 16 + (n - 0.5) * 14) * shadow;
+          dImg.data[i]     = Math.floor(v * 0.94);
+          dImg.data[i + 1] = Math.floor(v * 0.98);
+          dImg.data[i + 2] = Math.floor(v * 1.08);
+          dImg.data[i + 3] = 255;
+
+          const bv = Math.floor((ridge * 0.6 + ly * 0.4) * 240);
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 4, 3),
+        bumpMap: makeCanvasTex(cBump, false, 4, 3)
+      };
+    }
+
+    // 1e. Charred Wood Logs with Glowing Ember Cracks (kayu & api)
+    function createCharredWoodPBR() {
+      const size = 256;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      const cEmis = document.createElement('canvas');
+      cDiff.width = cBump.width = cEmis.width = size;
+      cDiff.height = cBump.height = cEmis.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const eCtx = cEmis.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+      const eImg = eCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        const v = y / size; // 0..1 along log length
+        const emberZone = Math.exp(-Math.pow((v - 0.5) / 0.34, 2)); // Glowing center-ends
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const bark = fbm(x * 0.14, y * 0.04, 4);
+          const crack = Math.abs(fbm(x * 0.22 + 9, y * 0.14 + 3, 3) - 0.5);
+          const isCrack = crack < 0.065;
+          const charLevel = Math.min(1, emberZone * 1.15 + (bark - 0.45) * 0.4);
+
+          // Uncharred dark brown bark fading to charcoal black & pale ash edges
+          let r = 68 * (1 - charLevel) + 24 * charLevel + (bark - 0.5) * 18;
+          let g = 50 * (1 - charLevel) + 21 * charLevel + (bark - 0.5) * 14;
+          let b = 38 * (1 - charLevel) + 20 * charLevel + (bark - 0.5) * 12;
+
+          // Subtle pale grey ash dusting on charred ridges
+          if (charLevel > 0.65 && bark > 0.62) {
+            const ak = (bark - 0.62) * 1.4;
+            r = r * (1 - ak) + 150 * ak;
+            g = g * (1 - ak) + 146 * ak;
+            b = b * (1 - ak) + 140 * ak;
+          }
+
+          dImg.data[i]     = Math.max(0, Math.min(255, Math.floor(r)));
+          dImg.data[i + 1] = Math.max(0, Math.min(255, Math.floor(g)));
+          dImg.data[i + 2] = Math.max(0, Math.min(255, Math.floor(b)));
+          dImg.data[i + 3] = 255;
+
+          const bv = isCrack ? 25 : Math.floor(110 + bark * 135);
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+
+          // Emissive warm orange-red glow nestled strictly inside charred cracks
+          const glow = isCrack ? Math.max(0, (1 - crack / 0.065) * emberZone) : Math.max(0, (emberZone - 0.72) * 0.45 * bark);
+          eImg.data[i]     = Math.min(255, Math.floor(glow * 255));
+          eImg.data[i + 1] = Math.min(255, Math.floor(glow * glow * 135));
+          eImg.data[i + 2] = Math.min(255, Math.floor(glow * glow * 28));
+          eImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      eCtx.putImageData(eImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 1, 1),
+        bumpMap: makeCanvasTex(cBump, false, 1, 1),
+        emissiveMap: makeCanvasTex(cEmis, true, 1, 1)
+      };
+    }
+
+    // 1f. Powdery Wood Ash Bed PBR (abu)
+    function createAshBedPBR() {
+      const size = 256;
+      const cDiff = document.createElement('canvas');
+      const cEmis = document.createElement('canvas');
+      cDiff.width = cEmis.width = size;
+      cDiff.height = cEmis.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const eCtx = cEmis.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const eImg = eCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const dx = (x / size - 0.5) * 2;
+          const dy = (y / size - 0.5) * 2;
+          const dist = Math.hypot(dx, dy);
+          const n = fbm(x * 0.08, y * 0.08, 4);
+          const speck = noise2D(x * 0.5, y * 0.5);
+          const v = 135 + (n - 0.5) * 72 + (speck - 0.5) * 32;
+          dImg.data[i]     = Math.max(25, Math.min(220, Math.floor(v)));
+          dImg.data[i + 1] = Math.max(24, Math.min(216, Math.floor(v - 2)));
+          dImg.data[i + 2] = Math.max(24, Math.min(212, Math.floor(v - 5)));
+          dImg.data[i + 3] = 255;
+
+          // Subtle deep-bed ember warmth beneath the ash center
+          const core = Math.max(0, 1 - dist * 1.35) * Math.max(0, n - 0.44) * 1.85;
+          eImg.data[i]     = Math.min(255, Math.floor(core * 255));
+          eImg.data[i + 1] = Math.min(255, Math.floor(core * 92));
+          eImg.data[i + 2] = Math.min(255, Math.floor(core * 18));
+          eImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      eCtx.putImageData(eImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 1, 1),
+        emissiveMap: makeCanvasTex(cEmis, true, 1, 1)
+      };
+    }
+
+    // 1g. Paper Lantern Texture
+    function createPaperLanternTex() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0.0, '#c89b62');
+      g.addColorStop(0.28, '#f5d9a8');
+      g.addColorStop(0.55, '#ffe7bc');
+      g.addColorStop(0.85, '#e8be84');
+      g.addColorStop(1.0, '#b58450');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      // Subtle horizontal bamboo rib lines
+      ctx.strokeStyle = 'rgba(110, 74, 40, 0.28)';
+      ctx.lineWidth = 2;
+      for (let y = 32; y < 256; y += 36) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+      }
+      // Subtle handmade paper fiber grain
+      for (let k = 0; k < 220; k++) {
+        const px = hash2(k, 1.3) * 256;
+        const py = hash2(k, 7.9) * 256;
+        ctx.fillStyle = 'rgba(148, 108, 66, 0.12)';
+        ctx.fillRect(px, py, 5, 1.2);
+      }
+      return makeCanvasTex(c, true, 1, 1);
+    }
+
+    // 1g-2. Warm Soft Shoji / Lattice Paper Window Texture (温润格栅纸窗)
+    function createShojiPaperTex() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 138, 12, 128, 128, 155);
+      g.addColorStop(0.0, '#f4cf96');
+      g.addColorStop(0.45, '#d8aa6e');
+      g.addColorStop(0.85, '#9d7648');
+      g.addColorStop(1.0, '#6e5232');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let k = 0; k < 340; k++) {
+        const px = hash2(k, 2.7) * 256;
+        const py = hash2(k, 9.1) * 256;
+        ctx.fillStyle = k % 2 === 0 ? 'rgba(255, 240, 210, 0.10)' : 'rgba(92, 64, 34, 0.09)';
+        ctx.fillRect(px, py, 7, 1.3);
+      }
+      return makeCanvasTex(c, true, 1, 1);
+    }
+
+    // 1h. Soft Radial / Cloud / Ripple Alpha Textures
+    function createRadialTex(stops, size = 128) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+      stops.forEach(([s, col]) => g.addColorStop(s, col));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createCloudPuffTex() {
+      const size = 256;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      const puffs = [
+        [0.50, 0.54, 0.36, 0.52],
+        [0.34, 0.56, 0.28, 0.44],
+        [0.66, 0.55, 0.29, 0.46],
+        [0.44, 0.42, 0.26, 0.42],
+        [0.58, 0.44, 0.24, 0.38]
+      ];
+      puffs.forEach(([px, py, rad, a]) => {
+        const g = ctx.createRadialGradient(px*size, py*size, 2, px*size, py*size, rad*size);
+        g.addColorStop(0.0, `rgba(222, 232, 240, ${a})`);
+        g.addColorStop(0.55, `rgba(192, 206, 218, ${a * 0.5})`);
+        g.addColorStop(1.0, 'rgba(180, 196, 210, 0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+      });
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createRippleRingTex() {
+      const size = 128;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      const g = ctx.createRadialGradient(size/2, size/2, size*0.30, size/2, size/2, size*0.49);
+      g.addColorStop(0.0, 'rgba(210, 226, 238, 0.0)');
+      g.addColorStop(0.45, 'rgba(220, 234, 244, 0.62)');
+      g.addColorStop(0.68, 'rgba(195, 214, 228, 0.24)');
+      g.addColorStop(1.0, 'rgba(180, 200, 216, 0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, RENDERER, CAMERA & ORBITCONTROLS
+    // =========================================================================
+    const canvas = document.getElementById('scene-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    const fogRainColor = new THREE.Color(0x3a4f61);
+    const fogClearColor = new THREE.Color(0x695f72);
+    scene.fog = new THREE.FogExp2(fogRainColor.getHex(), 0.027);
+
+    // Subtle procedural twilight reflection environment for wet bluestone puddles
+    const pmremGen = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    const envGeo = new THREE.SphereGeometry(12, 16, 12);
+    const envMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, color: 0x4b6376 });
+    envScene.add(new THREE.Mesh(envGeo, envMat));
+    const warmEnvBlob = new THREE.Mesh(
+      new THREE.SphereGeometry(2.2, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffa85a })
+    );
+    warmEnvBlob.position.set(2.5, 1.5, 2.0);
+    envScene.add(warmEnvBlob);
+    const skyEnvBlob = new THREE.Mesh(
+      new THREE.SphereGeometry(4.5, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0x8eb2cc })
+    );
+    skyEnvBlob.position.set(0, 7.5, -5.0);
+    envScene.add(skyEnvBlob);
+    scene.environment = pmremGen.fromScene(envScene, 0.04).texture;
+    pmremGen.dispose();
+
+    const isPortrait = () => window.innerHeight > window.innerWidth * 1.05;
+    const camera = new THREE.PerspectiveCamera(
+      isPortrait() ? 49 : 41,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      160
+    );
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.enablePan = false;
+    controls.minDistance = 2.0;
+    controls.maxDistance = 11.8;
+    controls.minPolarAngle = 0.30;
+    controls.maxPolarAngle = Math.PI * 0.484; // Strictly above courtyard ground (87.1°)
+    // Clamp horizontal arc so user never swings behind the veranda eaves/wall
+    controls.minAzimuthAngle = -0.95; // -54.4°
+    controls.maxAzimuthAngle =  1.05; // +60.2°
+
+    const CAM_PRESETS = {
+      courtyard: {
+        pos: new THREE.Vector3(3.2, 2.55, 5.45),
+        target: new THREE.Vector3(-0.15, 1.05, -0.15),
+        posMobile: new THREE.Vector3(3.55, 2.78, 6.85),
+        targetMobile: new THREE.Vector3(-0.10, 1.05, -0.10)
+      },
+      embers: {
+        pos: new THREE.Vector3(1.88, 1.24, 2.38),
+        target: new THREE.Vector3(0.45, 0.56, 0.55),
+        posMobile: new THREE.Vector3(2.08, 1.32, 2.82),
+        targetMobile: new THREE.Vector3(0.45, 0.56, 0.55)
+      },
+      clouds: {
+        pos: new THREE.Vector3(0.95, 2.38, 3.85),
+        target: new THREE.Vector3(-0.15, 1.85, -4.2),
+        posMobile: new THREE.Vector3(1.08, 2.48, 4.38),
+        targetMobile: new THREE.Vector3(-0.15, 1.85, -4.2)
+      }
+    };
+
+    const initP = CAM_PRESETS.courtyard;
+    camera.position.copy(isPortrait() ? initP.posMobile : initP.pos);
+    controls.target.copy(isPortrait() ? initP.targetMobile : initP.target);
+    controls.update();
+
+    // Filmic Post-Processing: ACESFilmic + Restrained Bloom (gentle lantern & ember halation)
+    const composer = new EffectComposer(renderer);
+    composer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    composer.setSize(window.innerWidth, window.innerHeight);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.24,  // restrained strength (no washout)
+      0.46,  // soft poetic radius
+      0.84   // threshold: only lantern, ember cracks, and sparks bloom gently
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    let camAnim = null;
+    controls.addEventListener('start', () => { camAnim = null; });
+
+    function moveCameraTo(key) {
+      const p = CAM_PRESETS[key];
+      if (!p) return;
+      camAnim = {
+        startPos: camera.position.clone(),
+        startTarget: controls.target.clone(),
+        goalPos: (isPortrait() ? p.posMobile : p.pos).clone(),
+        goalTarget: (isPortrait() ? p.targetMobile : p.target).clone(),
+        t: 0,
+        duration: 1.15
+      };
+    }
+
+    // =========================================================================
+    // 3. SKY DOME SHADER (暮雨余温 <-> 雾散微光)
+    // =========================================================================
+    const skyUniforms = {
+      uClear: { value: 0.0 },
+      uTime: { value: 0.0 }
+    };
+
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vDir = normalize(wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uClear;
+        uniform float uTime;
+        varying vec3 vDir;
+
+        void main() {
+          float h = clamp(vDir.y, 0.0, 1.0);
+          // Mode 0: 暮雨余温 (Luminous cool slate-teal rainy twilight — no dead black)
+          vec3 rZenith  = vec3(0.14, 0.22, 0.30);
+          vec3 rMid     = vec3(0.23, 0.34, 0.43);
+          vec3 rHorizon = vec3(0.38, 0.49, 0.56);
+          vec3 rainSky  = mix(rHorizon, rMid, smoothstep(0.0, 0.32, h));
+          rainSky       = mix(rainSky, rZenith, smoothstep(0.26, 0.86, h));
+          // Subtle cool silver-blue horizon rim break behind distant mountains
+          vec3 rimDir   = normalize(vec3(0.12, 0.08, -0.99));
+          float rDot    = max(dot(vDir, rimDir), 0.0);
+          rainSky      += vec3(0.56, 0.69, 0.78) * pow(rDot, 4.0) * 0.22;
+
+          // Mode 1: 雾散微光 (Parting clouds, pale lavender & soft warm gold horizon afterglow)
+          vec3 cZenith  = vec3(0.21, 0.25, 0.38);
+          vec3 cMid     = vec3(0.46, 0.41, 0.54);
+          vec3 cHorizon = vec3(0.84, 0.67, 0.56);
+          vec3 clearSky = mix(cHorizon, cMid, smoothstep(0.0, 0.30, h));
+          clearSky      = mix(clearSky, cZenith, smoothstep(0.24, 0.82, h));
+          clearSky     += vec3(0.98, 0.78, 0.54) * pow(rDot, 4.5) * 0.42;
+
+          vec3 col = mix(rainSky, clearSky, uClear);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(95, 32, 20), skyMat));
+
+    // =========================================================================
+    // 4. LIGHTING RIG (Warm Orange Embers vs Cool Slate Dusk Rain)
+    // =========================================================================
+    // Lifted cool slate-blue twilight HemisphereLight & soft fill so timber & roof tiles never crush to black
+    const hemiLight = new THREE.HemisphereLight(0xa4c3d8, 0x3b4a48, 1.24);
+    scene.add(hemiLight);
+
+    const ambientLight = new THREE.AmbientLight(0xb2c8d8, 0.44);
+    scene.add(ambientLight);
+
+    // Soft cool-dusk sky key light (front-right angle to sculpt timber eaves & bluestone)
+    const skyDirLight = new THREE.DirectionalLight(0xaec8dc, 1.02);
+    skyDirLight.position.set(6.5, 11.5, 5.5);
+
+    // Subtle horizon rim/backlight outlining roof ridges, bamboo, and distant misty hills
+    const horizonRimLight = new THREE.DirectionalLight(0xb8d4e8, 0.88);
+    horizonRimLight.position.set(-2.5, 6.2, -14.0);
+    scene.add(horizonRimLight);
+    skyDirLight.castShadow = true;
+    skyDirLight.shadow.mapSize.set(1024, 1024);
+    skyDirLight.shadow.camera.near = 1;
+    skyDirLight.shadow.camera.far = 34;
+    skyDirLight.shadow.camera.left = -7;
+    skyDirLight.shadow.camera.right = 7;
+    skyDirLight.shadow.camera.top = 7;
+    skyDirLight.shadow.camera.bottom = -7;
+    skyDirLight.shadow.bias = -0.0006;
+    skyDirLight.shadow.normalBias = 0.025;
+    scene.add(skyDirLight);
+
+    // Warm Hearth Ember PointLight (core warm focal contrast)
+    const emberLight = new THREE.PointLight(0xff7e30, 3.4, 7.2, 1.65);
+    emberLight.position.set(0.45, 0.68, 0.55);
+    emberLight.castShadow = true;
+    emberLight.shadow.mapSize.set(512, 512);
+    emberLight.shadow.bias = -0.001;
+    scene.add(emberLight);
+
+    // Subtle Warm Paper Lantern PointLight under the wooden eaves
+    const lanternLight = new THREE.PointLight(0xffcb82, 2.2, 6.4, 1.75);
+    lanternLight.position.set(-1.02, 1.88, 0.26);
+    scene.add(lanternLight);
+
+    // =========================================================================
+    // 5. SHARED MATTE PBR MATERIALS (roughness 0.78 ~ 0.94, anti-plastic)
+    // =========================================================================
+    const bluestonePBR = createBluestonePBR();
+    const mossGroundPBR = createMossGroundPBR();
+    const timberPBR = createDarkTimberPBR(false);
+    const timberDarkPBR = createDarkTimberPBR(true);
+    const roofPBR = createRoofTilePBR();
+    const charredPBR = createCharredWoodPBR();
+    const ashPBR = createAshBedPBR();
+    const lanternTex = createPaperLanternTex();
+
+    const shojiPaperTex = createShojiPaperTex();
+
+    const bluestoneMat = new THREE.MeshStandardMaterial({
+      map: bluestonePBR.map,
+      bumpMap: bluestonePBR.bumpMap,
+      bumpScale: 0.048,
+      roughnessMap: bluestonePBR.roughnessMap,
+      roughness: 0.92,
+      metalness: 0.04,
+      envMapIntensity: 0.92
+    });
+    const kerbStoneMat = new THREE.MeshStandardMaterial({
+      map: bluestonePBR.map,
+      bumpMap: bluestonePBR.bumpMap,
+      bumpScale: 0.055,
+      color: 0x8a959c,
+      roughness: 0.88,
+      metalness: 0.0
+    });
+    const mossGroundMat = new THREE.MeshStandardMaterial({
+      map: mossGroundPBR.map,
+      bumpMap: mossGroundPBR.bumpMap,
+      bumpScale: 0.08,
+      roughness: 0.94,
+      metalness: 0.0
+    });
+    const timberMat = new THREE.MeshStandardMaterial({
+      map: timberPBR.map,
+      bumpMap: timberPBR.bumpMap,
+      bumpScale: 0.04,
+      roughness: 0.86,
+      metalness: 0.0
+    });
+    const timberDarkMat = new THREE.MeshStandardMaterial({
+      map: timberDarkPBR.map,
+      bumpMap: timberDarkPBR.bumpMap,
+      bumpScale: 0.045,
+      roughness: 0.90,
+      metalness: 0.0
+    });
+    const roofMat = new THREE.MeshStandardMaterial({
+      map: roofPBR.map,
+      bumpMap: roofPBR.bumpMap,
+      bumpScale: 0.06,
+      roughness: 0.88,
+      metalness: 0.0
+    });
+    const stoneBrazierMat = new THREE.MeshStandardMaterial({
+      color: 0x3b4044,
+      bumpMap: bluestonePBR.bumpMap,
+      bumpScale: 0.06,
+      roughness: 0.92,
+      metalness: 0.0
+    });
+    const charredLogMat = new THREE.MeshStandardMaterial({
+      map: charredPBR.map,
+      bumpMap: charredPBR.bumpMap,
+      bumpScale: 0.055,
+      emissive: new THREE.Color(0xff6b20),
+      emissiveMap: charredPBR.emissiveMap,
+      emissiveIntensity: 1.85,
+      roughness: 0.93,
+      metalness: 0.0
+    });
+    const ashBedMat = new THREE.MeshStandardMaterial({
+      map: ashPBR.map,
+      emissive: new THREE.Color(0xff5a18),
+      emissiveMap: ashPBR.emissiveMap,
+      emissiveIntensity: 0.95,
+      roughness: 0.94,
+      metalness: 0.0
+    });
+
+    // =========================================================================
+    // 6. COURTYARD PLATFORM, MOSSY SURROUND & DISTANT MISTY MOUNTAINS
+    // =========================================================================
+    // Surrounding damp mossy terrain sloping gently down toward the misty valley
+    const groundGeo = new THREE.PlaneGeometry(54, 54, 72, 72);
+    groundGeo.rotateX(-Math.PI / 2);
+    const gPos = groundGeo.attributes.position;
+    for (let i = 0; i < gPos.count; i++) {
+      const gx = gPos.getX(i), gz = gPos.getZ(i);
+      const dist = Math.hypot(gx, gz);
+      const roll = (fbm(gx * 0.14 + 2.3, gz * 0.14 + 5.1, 3) - 0.5) * 0.28;
+      const valleyDrop = gz < -3.2 ? Math.min(2.4, (-3.2 - gz) * 0.14) : 0;
+      const outerDrop = Math.max(0, (dist - 8.5) * 0.07);
+      const flatMask = THREE.MathUtils.smoothstep(dist, 2.8, 5.2);
+      gPos.setY(i, (roll - valleyDrop - outerDrop) * flatMask);
+    }
+    groundGeo.computeVertexNormals();
+    const groundMesh = new THREE.Mesh(groundGeo, mossGroundMat);
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
+
+    // Intimate Bluestone Courtyard Platform (青石庭院方寸平台)
+    const yardGroup = new THREE.Group();
+    scene.add(yardGroup);
+
+    const yardSlab = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.16, 4.9), bluestoneMat);
+    yardSlab.position.set(0.05, 0.07, 0.0);
+    yardSlab.receiveShadow = true;
+    yardGroup.add(yardSlab);
+
+    // Low weathered stone kerb edging along front & right edges
+    const kerbFront = new THREE.Mesh(new THREE.BoxGeometry(5.52, 0.20, 0.18), kerbStoneMat);
+    kerbFront.position.set(0.05, 0.09, 2.48);
+    kerbFront.receiveShadow = true;
+    yardGroup.add(kerbFront);
+
+    const kerbRight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.20, 5.10), kerbStoneMat);
+    kerbRight.position.set(2.72, 0.09, 0.0);
+    kerbRight.receiveShadow = true;
+    yardGroup.add(kerbRight);
+
+    const kerbBack = new THREE.Mesh(new THREE.BoxGeometry(5.52, 0.18, 0.20), kerbStoneMat);
+    kerbBack.position.set(0.05, 0.08, -2.48);
+    kerbBack.receiveShadow = true;
+    yardGroup.add(kerbBack);
+
+    // 3 quiet wet stepping stones leading out toward the misty valley
+    [
+      [0.85, 0.04, -3.05, 0.62, 0.44, 0.08],
+      [1.18, 0.01, -3.72, 0.56, 0.40, -0.14],
+      [0.92, -0.04, -4.38, 0.52, 0.38, 0.12]
+    ].forEach(([sx, sy, sz, sw, sd, rot]) => {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.10, sd), kerbStoneMat);
+      st.position.set(sx, sy, sz);
+      st.rotation.y = rot;
+      st.receiveShadow = true;
+      yardGroup.add(st);
+    });
+
+    // Irregular Shallow Rainwater Puddles + Soft Warm Ember & Lantern Reflections on Wet Bluestone
+    const puddleMat = new THREE.MeshStandardMaterial({
+      color: 0x2e3d49,
+      roughness: 0.09,
+      metalness: 0.14,
+      transparent: true,
+      opacity: 0.52,
+      envMapIntensity: 1.55,
+      depthWrite: false
+    });
+    const puddleDefs = [
+      { x:  0.85, z:  1.18, rx: 0.92, rz: 0.64, rot:  0.35 },
+      { x: -0.38, z:  0.92, rx: 0.78, rz: 0.56, rot: -0.42 },
+      { x:  1.32, z: -0.68, rx: 0.86, rz: 0.62, rot:  0.18 },
+      { x: -0.15, z: -1.18, rx: 0.74, rz: 0.48, rot: -0.25 }
+    ];
+    const puddleMeshes = [];
+    puddleDefs.forEach((pd, idx) => {
+      const shape = new THREE.Shape();
+      const segs = 20;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const wobble = 0.80 + 0.24 * Math.sin(a * 3 + idx * 1.7) + 0.12 * Math.cos(a * 5 - idx);
+        const px = Math.cos(a) * pd.rx * wobble;
+        const py = Math.sin(a) * pd.rz * wobble;
+        if (i === 0) shape.moveTo(px, py); else shape.lineTo(px, py);
+      }
+      const pGeo = new THREE.ShapeGeometry(shape);
+      pGeo.rotateX(-Math.PI / 2);
+      const pm = new THREE.Mesh(pGeo, puddleMat);
+      pm.position.set(pd.x, 0.154, pd.z);
+      pm.rotation.y = pd.rot;
+      pm.receiveShadow = true;
+      scene.add(pm);
+      puddleMeshes.push(pm);
+    });
+
+    // Dreamy warm reflection glow pools cast by the hearth embers & eaves paper lantern onto the wet stone/puddles
+    const emberReflTex = createRadialTex([
+      [0.0, 'rgba(255, 136, 52, 0.34)'],
+      [0.45, 'rgba(224, 96, 36, 0.14)'],
+      [1.0, 'rgba(180, 66, 22, 0.0)']
+    ]);
+    const emberReflMat = new THREE.MeshBasicMaterial({
+      map: emberReflTex,
+      transparent: true,
+      opacity: 0.82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const emberReflMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 2.25), emberReflMat);
+    emberReflMesh.rotation.x = -Math.PI / 2;
+    emberReflMesh.position.set(0.62, 0.157, 0.82);
+    scene.add(emberReflMesh);
+
+    const lanternReflTex = createRadialTex([
+      [0.0, 'rgba(255, 212, 134, 0.28)'],
+      [0.50, 'rgba(230, 172, 92, 0.10)'],
+      [1.0, 'rgba(200, 140, 72, 0.0)']
+    ]);
+    const lanternReflMat = new THREE.MeshBasicMaterial({
+      map: lanternReflTex,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const lanternReflMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 1.75), lanternReflMat);
+    lanternReflMesh.rotation.x = -Math.PI / 2;
+    lanternReflMesh.position.set(-0.68, 0.157, 0.56);
+    scene.add(lanternReflMesh);
+
+    // Natural Organic Perimeter: Mossy Mounds, Weathered Blue-Grey River Stones & Tropical Ferns
+    const mossAccentMat = new THREE.MeshStandardMaterial({ color: 0x415b3e, roughness: 0.93, metalness: 0.0 });
+    const riverStoneMat = new THREE.MeshStandardMaterial({
+      color: 0x62707a,
+      bumpMap: bluestonePBR.bumpMap,
+      bumpScale: 0.04,
+      roughness: 0.80,
+      metalness: 0.02
+    });
+    [
+      [ 2.58, 0.17, -1.78, 0.46, 0.25, 0.38],
+      [ 2.18, 0.13, -2.26, 0.30, 0.18, 0.28],
+      [ 2.86, 0.12, -0.55, 0.34, 0.17, 0.29],
+      [ 2.82, 0.13,  1.22, 0.38, 0.19, 0.32],
+      [ 2.56, 0.11,  2.35, 0.32, 0.15, 0.26],
+      [-2.38, 0.15,  2.05, 0.38, 0.21, 0.32],
+      [-1.12, 0.10,  2.66, 0.34, 0.14, 0.24],
+      [ 0.88, 0.09,  2.68, 0.28, 0.13, 0.22],
+      [-0.65, 0.12, -2.62, 0.42, 0.18, 0.30],
+      [ 1.92, 0.10, -2.65, 0.32, 0.15, 0.25]
+    ].forEach(([rx, ry, rz, sx, sy, sz], idx) => {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 1), idx % 2 === 0 ? riverStoneMat : kerbStoneMat);
+      rock.scale.set(sx, sy, sz);
+      rock.position.set(rx, ry, rz);
+      rock.rotation.set(0.25 + idx * 0.1, rx * 1.4, 0.15);
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      scene.add(rock);
+
+      const mossCap = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.54), mossAccentMat);
+      mossCap.scale.set(sx * 0.90, sy * 0.56, sz * 0.90);
+      mossCap.position.set(rx, ry + sy * 0.40, rz);
+      scene.add(mossCap);
+    });
+
+    // Soft mossy cushions breaking the straight courtyard edges
+    [
+      [ 2.84, 0.05,  0.32, 0.72, 0.16, 1.05],
+      [ 2.75, 0.05, -1.25, 0.64, 0.18, 0.85],
+      [-0.12, 0.04,  2.66, 1.15, 0.14, 0.55],
+      [-1.78, 0.05,  2.54, 0.85, 0.16, 0.62],
+      [ 1.65, 0.04,  2.64, 0.92, 0.14, 0.54],
+      [-0.18, 0.04, -2.64, 0.95, 0.15, 0.58]
+    ].forEach(([mx, my, mz, sx, sy, sz]) => {
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mossAccentMat);
+      mound.scale.set(sx, sy, sz);
+      mound.position.set(mx, my, mz);
+      mound.receiveShadow = true;
+      scene.add(mound);
+    });
+
+    // Swaying Tropical Fern Silhouettes along the damp courtyard borders
+    const fernFrondGeo = new THREE.PlaneGeometry(0.24, 0.72, 2, 6);
+    fernFrondGeo.translate(0, 0.36, 0);
+    const fPos = fernFrondGeo.attributes.position;
+    for (let i = 0; i < fPos.count; i++) {
+      const fx = fPos.getX(i), fy = fPos.getY(i);
+      const t = fy / 0.72;
+      const taper = Math.sin(Math.pow(t, 0.75) * Math.PI);
+      fPos.setXYZ(i, fx * taper, fy * (1 - t * 0.12), t * t * 0.28);
+    }
+    fernFrondGeo.computeVertexNormals();
+    const fernMat = new THREE.MeshStandardMaterial({ color: 0x354d37, roughness: 0.86, side: THREE.DoubleSide });
+    const fernGroups = [];
+    [
+      [ 2.78, 0.08, -1.55, 0.95],
+      [ 2.86, 0.06,  0.75, 0.82],
+      [ 2.42, 0.06,  2.42, 0.74],
+      [-2.48, 0.08,  1.88, 0.88],
+      [-0.85, 0.05, -2.62, 0.86],
+      [ 1.98, 0.05, -2.54, 0.78]
+    ].forEach(([fx, fy, fz, sc], idx) => {
+      const fg = new THREE.Group();
+      fg.position.set(fx, fy, fz);
+      for (let k = 0; k < 6; k++) {
+        const frond = new THREE.Mesh(fernFrondGeo, fernMat);
+        frond.rotation.y = (k / 6) * Math.PI * 2 + idx * 0.8;
+        frond.rotation.x = 0.42 + (k % 2) * 0.24;
+        frond.scale.setScalar(sc * (0.78 + (k % 3) * 0.14));
+        frond.castShadow = true;
+        fg.add(frond);
+      }
+      scene.add(fg);
+      fernGroups.push({ group: fg, phase: idx * 1.35 });
+    });
+
+    // Distant Layered Misty Mountain Silhouettes (5 pale-teal atmospheric layers)
+    const hillConfigs = [
+      { x: -16, z: -20, rx: 15, ry: 4.8, rz: 8.2, rainCol: 0x384d5e, clearCol: 0x57576c },
+      { x:   6, z: -24, rx: 19, ry: 6.2, rz: 9.2, rainCol: 0x334758, clearCol: 0x5f5a6f },
+      { x:  22, z: -19, rx: 15, ry: 4.6, rz: 8.2, rainCol: 0x3b5061, clearCol: 0x5c5b6e },
+      { x:  -5, z: -33, rx: 28, ry: 8.6, rz: 11.2, rainCol: 0x455b6d, clearCol: 0x6f6478 },
+      { x:  14, z: -38, rx: 26, ry: 9.8, rz: 12.0, rainCol: 0x4e6476, clearCol: 0x7e6c7c }
+    ];
+    const hillMats = [];
+    hillConfigs.forEach((hc, idx) => {
+      const g = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.54);
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+        const ridge = 0.78 + 0.34 * fbm(vx * 2.2 + idx * 3.7, vz * 2.2 + idx * 2.1, 3);
+        pos.setXYZ(i, vx * hc.rx, vy * hc.ry * ridge, vz * hc.rz);
+      }
+      g.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({
+        color: hc.rainCol,
+        roughness: 0.94,
+        metalness: 0.0
+      });
+      hillMats.push({ mat, rainCol: new THREE.Color(hc.rainCol), clearCol: new THREE.Color(hc.clearCol) });
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(hc.x, -1.6, hc.z);
+      scene.add(m);
+    });
+
+    // =========================================================================
+    // 7. WOODEN VERANDA EAVES CORNER (屋檐廊角) & WARM PAPER LANTERN
+    // =========================================================================
+    const eavesGroup = new THREE.Group();
+    eavesGroup.position.set(-1.92, 0.15, -0.45);
+    scene.add(eavesGroup);
+
+    // Low dark-timber veranda deck (廊台) + single step
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.24, 3.05), timberMat);
+    deck.position.set(-0.22, 0.12, 0.0);
+    deck.castShadow = true;
+    deck.receiveShadow = true;
+    eavesGroup.add(deck);
+
+    const stepPlank = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 2.35), timberDarkMat);
+    stepPlank.position.set(0.96, 0.055, 0.08);
+    stepPlank.castShadow = true;
+    stepPlank.receiveShadow = true;
+    eavesGroup.add(stepPlank);
+
+    // Back-left warm timber screen wall (subtle corner enclosure, leaves front & right open)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.85, 2.45, 0.12), timberDarkMat);
+    backWall.position.set(-0.35, 1.44, -1.42);
+    backWall.castShadow = true;
+    backWall.receiveShadow = true;
+    eavesGroup.add(backWall);
+
+    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.45, 2.88), timberDarkMat);
+    sideWall.position.set(-1.22, 1.44, 0.0);
+    sideWall.castShadow = true;
+    sideWall.receiveShadow = true;
+    eavesGroup.add(sideWall);
+
+    // Warm Soft Lattice Shoji Paper Window (温润格栅纸窗 — low soft interior amber glow)
+    const windowGlowMat = new THREE.MeshStandardMaterial({
+      map: shojiPaperTex,
+      emissive: new THREE.Color(0xd99242),
+      emissiveMap: shojiPaperTex,
+      emissiveIntensity: 0.36,
+      roughness: 0.88,
+      metalness: 0.0
+    });
+    const winW = 0.86, winH = 0.96, winZ = 0.18, winY = 1.46;
+    const latticePane = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), windowGlowMat);
+    latticePane.rotation.y = Math.PI / 2;
+    latticePane.position.set(-1.15, winY, winZ);
+    eavesGroup.add(latticePane);
+
+    // Outer recessed timber window frame + projecting wooden sill
+    const winFrameTop = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, winW + 0.12), timberDarkMat);
+    winFrameTop.position.set(-1.13, winY + winH * 0.5 + 0.02, winZ);
+    eavesGroup.add(winFrameTop);
+    const winSill = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.055, winW + 0.18), timberMat);
+    winSill.position.set(-1.11, winY - winH * 0.5 - 0.02, winZ);
+    winSill.castShadow = true;
+    eavesGroup.add(winSill);
+    [-1, 1].forEach((side) => {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.065, winH + 0.06, 0.055), timberDarkMat);
+      jamb.position.set(-1.13, winY, winZ + side * (winW * 0.5 + 0.025));
+      eavesGroup.add(jamb);
+    });
+    // Fine horizontal & vertical wooden shoji muntin lattice
+    for (let s = -2; s <= 2; s++) {
+      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.026, winH, 0.022), timberDarkMat);
+      vBar.position.set(-1.14, winY, winZ + s * (winW / 6));
+      eavesGroup.add(vBar);
+    }
+    for (let h = -2; h <= 2; h++) {
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.022, winW), timberDarkMat);
+      hBar.position.set(-1.14, winY + h * (winH / 6), winZ);
+      eavesGroup.add(hBar);
+    }
+
+    // Two slender dark-timber corner posts with tiered carved stone plinths (石墩) & wooden knee-braces
+    const postPositions = [[0.66, 1.24], [0.66, -1.32]];
+    postPositions.forEach(([px, pz]) => {
+      const plinthBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.26), kerbStoneMat);
+      plinthBase.position.set(px, 0.26, pz);
+      plinthBase.receiveShadow = true;
+      eavesGroup.add(plinthBase);
+
+      const plinthTop = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.125, 0.12, 8), riverStoneMat);
+      plinthTop.position.set(px, 0.35, pz);
+      eavesGroup.add(plinthTop);
+
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.125, 2.18, 0.125), timberMat);
+      post.position.set(px, 1.48, pz);
+      post.castShadow = true;
+      post.receiveShadow = true;
+      eavesGroup.add(post);
+
+      // Carved wooden knee-brace (斜撑) supporting the eaves beam
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.42, 0.07), timberDarkMat);
+      brace.position.set(px, 2.34, pz + (pz > 0 ? -0.18 : 0.18));
+      brace.rotation.x = pz > 0 ? 0.78 : -0.78;
+      eavesGroup.add(brace);
+    });
+
+    // Horizontal eaves beam (横梁) & purlin
+    const frontBeam = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.15, 3.42), timberDarkMat);
+    frontBeam.position.set(0.66, 2.52, -0.02);
+    frontBeam.castShadow = true;
+    eavesGroup.add(frontBeam);
+
+    const crossBeamA = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.12, 0.11), timberDarkMat);
+    crossBeamA.position.set(-0.26, 2.50, 1.24);
+    eavesGroup.add(crossBeamA);
+
+    // Slanted Overhanging Eaves Roof (屋檐) with 3D corrugated tile ribs, ridge cap & exposed rafters
+    const roofGroup = new THREE.Group();
+    roofGroup.position.set(-0.15, 2.86, 0.0);
+    roofGroup.rotation.z = -0.34;
+    eavesGroup.add(roofGroup);
+
+    const roofSlope = new THREE.Mesh(new THREE.BoxGeometry(3.22, 0.10, 3.92), roofMat);
+    roofSlope.castShadow = true;
+    roofSlope.receiveShadow = true;
+    roofGroup.add(roofSlope);
+
+    // 3D corrugated tile ridges (瓦楞层次) running along roof slope
+    const tileRibMat = new THREE.MeshStandardMaterial({ color: 0x3b454e, roughness: 0.86, metalness: 0.0 });
+    for (let zRib = -1.80; zRib <= 1.82; zRib += 0.24) {
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.030, 3.24, 6), tileRibMat);
+      rib.rotation.z = Math.PI / 2;
+      rib.position.set(0, 0.055, zRib);
+      rib.castShadow = true;
+      roofGroup.add(rib);
+    }
+    // Top roof ridge beam cap (屋脊瓦)
+    const ridgeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.072, 3.98, 8), tileRibMat);
+    ridgeCap.rotation.x = Math.PI / 2;
+    ridgeCap.position.set(-1.58, 0.08, 0);
+    roofGroup.add(ridgeCap);
+
+    const fasciaBoard = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 3.96), timberDarkMat);
+    fasciaBoard.position.set(1.60, -0.04, 0);
+    roofGroup.add(fasciaBoard);
+
+    // Exposed overhanging timber rafters (檐口木椽)
+    for (let r = -7; r <= 7; r++) {
+      const rafter = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.055, 0.048), timberDarkMat);
+      rafter.position.set(0.06, -0.075, r * 0.255);
+      roofGroup.add(rafter);
+    }
+
+    // Quiet Lived-In Veranda Details: Low Wooden Bench (朴素低木凳) & Stacked Dry Firewood (待烧干柴)
+    const benchGroup = new THREE.Group();
+    benchGroup.position.set(-0.34, 0.24, -0.18);
+    benchGroup.rotation.y = 0.08;
+    eavesGroup.add(benchGroup);
+    const benchTop = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 1.18), timberMat);
+    benchTop.position.y = 0.34;
+    benchTop.castShadow = true;
+    benchTop.receiveShadow = true;
+    benchGroup.add(benchTop);
+    [[-0.14, -0.44], [0.14, -0.44], [-0.14, 0.44], [0.14, 0.44]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.34, 0.048), timberDarkMat);
+      leg.position.set(lx, 0.17, lz);
+      leg.rotation.z = lx > 0 ? -0.08 : 0.08;
+      leg.castShadow = true;
+      benchGroup.add(leg);
+    });
+    const stretcher = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.88), timberDarkMat);
+    stretcher.position.set(0, 0.13, 0);
+    benchGroup.add(stretcher);
+
+    // Small tidy stack of unburned dry firewood logs waiting under the eaves
+    const dryWoodMat = new THREE.MeshStandardMaterial({
+      map: timberPBR.map,
+      bumpMap: timberPBR.bumpMap,
+      bumpScale: 0.05,
+      color: 0x8c7056,
+      roughness: 0.91,
+      metalness: 0.0
+    });
+    const dryLogs = [
+      [0.26, 0.285, -0.96], [0.26, 0.285, -0.84], [0.26, 0.285, -0.72],
+      [0.26, 0.365, -0.90], [0.26, 0.365, -0.78], [0.26, 0.440, -0.84]
+    ];
+    dryLogs.forEach(([dx, dy, dz], idx) => {
+      const dLog = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.54, 8), dryWoodMat);
+      dLog.rotation.z = Math.PI / 2;
+      dLog.rotation.y = (idx % 2 === 0 ? 0.05 : -0.04);
+      dLog.position.set(dx, dy, dz);
+      dLog.castShadow = true;
+      eavesGroup.add(dLog);
+    });
+
+    // Occasional falling water droplets dripping from the front eaves edge (屋檐滴水)
+    const dripGeo = new THREE.SphereGeometry(0.016, 6, 6);
+    dripGeo.scale(0.75, 1.85, 0.75);
+    const dripMat = new THREE.MeshStandardMaterial({
+      color: 0xd4e6f2,
+      roughness: 0.15,
+      transparent: true,
+      opacity: 0.72
+    });
+    const eavesDrips = [];
+    for (let i = 0; i < 6; i++) {
+      const dm = new THREE.Mesh(dripGeo, dripMat);
+      const dz = -1.65 + i * 0.62;
+      dm.position.set(-0.48, 2.28, dz);
+      scene.add(dm);
+      eavesDrips.push({
+        mesh: dm,
+        x: -0.48 + (i % 2) * 0.04,
+        z: dz,
+        y: 2.28 - hash2(i, 41.2) * 2.0,
+        vy: 0,
+        wait: hash2(i, 47.1) * 1.4
+      });
+    }
+
+    // Hanging Warm Rice-Paper Lantern (屋檐微弱暖纸灯)
+    const lanternPivot = new THREE.Group();
+    lanternPivot.position.set(0.90, 2.40, 0.72); // World approx (-1.02, 2.55, 0.27)
+    eavesGroup.add(lanternPivot);
+
+    const cord = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.007, 0.007, 0.44, 6),
+      timberDarkMat
+    );
+    cord.position.y = -0.22;
+    lanternPivot.add(cord);
+
+    const lanternCapTop = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 0.045, 12), timberDarkMat);
+    lanternCapTop.position.y = -0.45;
+    lanternPivot.add(lanternCapTop);
+
+    const lanternPaperMat = new THREE.MeshStandardMaterial({
+      map: lanternTex,
+      emissive: new THREE.Color(0xffb866),
+      emissiveMap: lanternTex,
+      emissiveIntensity: 1.15,
+      roughness: 0.85,
+      metalness: 0.0
+    });
+    const lanternBody = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.29, 14, 1, false), lanternPaperMat);
+    lanternBody.position.y = -0.61;
+    lanternBody.castShadow = true;
+    lanternPivot.add(lanternBody);
+
+    const lanternCapBot = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.065, 0.04, 12), timberDarkMat);
+    lanternCapBot.position.y = -0.77;
+    lanternPivot.add(lanternCapBot);
+
+    // Restrained quiet bamboo culms tucked behind the left eaves corner
+    const bambooMat = new THREE.MeshStandardMaterial({ color: 0x3b4e38, roughness: 0.82, metalness: 0.0 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x324732, roughness: 0.86, side: THREE.DoubleSide });
+    const bambooSwayGroup = new THREE.Group();
+    bambooSwayGroup.position.set(-2.65, 0.05, -2.05);
+    scene.add(bambooSwayGroup);
+
+    const leafGeo = new THREE.PlaneGeometry(0.06, 0.34);
+    leafGeo.translate(0, 0.17, 0);
+    [
+      { x: 0.0, z: 0.0, h: 3.3, tiltX: 0.06, tiltZ: -0.08 },
+      { x: 0.32, z: -0.18, h: 2.75, tiltX: -0.05, tiltZ: -0.11 },
+      { x: -0.24, z: 0.22, h: 2.35, tiltX: 0.08, tiltZ: -0.04 }
+    ].forEach((bk, bi) => {
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, bk.h, 7), bambooMat);
+      stalk.position.set(bk.x, bk.h * 0.5, bk.z);
+      stalk.rotation.set(bk.tiltX, 0, bk.tiltZ);
+      bambooSwayGroup.add(stalk);
+
+      for (let k = 0; k < 7; k++) {
+        const lf = new THREE.Mesh(leafGeo, leafMat);
+        const ly = bk.h * (0.58 + (k / 7) * 0.4);
+        lf.position.set(bk.x - ly * bk.tiltZ, ly, bk.z + ly * bk.tiltX);
+        lf.rotation.set(0.55 + (k % 3) * 0.25, bi * 2.1 + k * 1.15, 0.4);
+        bambooSwayGroup.add(lf);
+      }
+    });
+
+    // =========================================================================
+    // 8. MOTIF 1: WOOD & ASH BRAZIER (KAYU & ABU) + RISING ASH & EMBERS
+    // =========================================================================
+    const brazierX = 0.45, brazierZ = 0.55, brazierBaseY = 0.15;
+    const brazierGroup = new THREE.Group();
+    brazierGroup.position.set(brazierX, brazierBaseY, brazierZ);
+    scene.add(brazierGroup);
+
+    // Sculpted modest volcanic-stone brazier / low hearth (石灶炭火盆)
+    const bowlProfile = [
+      new THREE.Vector2(0.36, 0.00),
+      new THREE.Vector2(0.46, 0.08),
+      new THREE.Vector2(0.53, 0.22),
+      new THREE.Vector2(0.55, 0.34),
+      new THREE.Vector2(0.49, 0.37),
+      new THREE.Vector2(0.44, 0.34),
+      new THREE.Vector2(0.40, 0.17),
+      new THREE.Vector2(0.00, 0.15)
+    ];
+    const brazierBowl = new THREE.Mesh(new THREE.LatheGeometry(bowlProfile, 24), stoneBrazierMat);
+    brazierBowl.castShadow = true;
+    brazierBowl.receiveShadow = true;
+    brazierGroup.add(brazierBowl);
+
+    // Soft pale-grey powdery wood ash mound (abu) inside basin
+    const ashMoundGeo = new THREE.SphereGeometry(0.42, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.48);
+    const ashMound = new THREE.Mesh(ashMoundGeo, ashBedMat);
+    ashMound.scale.set(1.0, 0.32, 1.0);
+    ashMound.position.y = 0.20;
+    ashMound.receiveShadow = true;
+    brazierGroup.add(ashMound);
+
+    // 4 Charred Split Wood Logs (kayu) resting crosswise with softly glowing embers
+    const logConfigs = [
+      { pos: [-0.04, 0.33,  0.02], rot: [0.16,  0.42,  1.34], len: 0.56, rad: 0.056 },
+      { pos: [ 0.06, 0.36, -0.04], rot: [-0.18, 1.72,  1.28], len: 0.52, rad: 0.048 },
+      { pos: [-0.08, 0.31, -0.09], rot: [0.12, -0.82,  1.42], len: 0.46, rad: 0.044 },
+      { pos: [ 0.09, 0.39,  0.06], rot: [-0.22, 2.55,  1.24], len: 0.44, rad: 0.040 }
+    ];
+    logConfigs.forEach((lc) => {
+      const geo = new THREE.CylinderGeometry(lc.rad * 0.84, lc.rad, lc.len, 9, 4);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+        const n = (noise2D(vx * 18 + vy * 7, vz * 18) - 0.5) * 0.014;
+        pos.setXYZ(i, vx + n, vy, vz + n);
+      }
+      geo.computeVertexNormals();
+      const log = new THREE.Mesh(geo, charredLogMat);
+      log.position.set(lc.pos[0], lc.pos[1], lc.pos[2]);
+      log.rotation.set(lc.rot[0], lc.rot[1], lc.rot[2]);
+      log.castShadow = true;
+      brazierGroup.add(log);
+    });
+
+    // Subtle soft warm glow sprite nestled inside the glowing wood embers
+    const emberHaloTex = createRadialTex([
+      [0.0, 'rgba(255, 146, 64, 0.55)'],
+      [0.45, 'rgba(235, 92, 34, 0.20)'],
+      [1.0, 'rgba(200, 60, 18, 0.0)']
+    ]);
+    const emberHaloMat = new THREE.SpriteMaterial({
+      map: emberHaloTex,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const emberHalo = new THREE.Sprite(emberHaloMat);
+    emberHalo.position.set(0, 0.42, 0);
+    emberHalo.scale.set(0.82, 0.62, 1);
+    brazierGroup.add(emberHalo);
+
+    // Rising Pale Translucent White-Grey Ash Flakes (abu)
+    const ashCount = 44;
+    const ashGeo = new THREE.BufferGeometry();
+    const ashPos = new Float32Array(ashCount * 3);
+    const ashMeta = [];
+    for (let i = 0; i < ashCount; i++) {
+      const phase = hash2(i, 3.1) * Math.PI * 2;
+      const life = hash2(i, 9.4);
+      ashMeta.push({
+        phase,
+        life,
+        speed: 0.11 + hash2(i, 5.2) * 0.09,
+        rad: 0.04 + hash2(i, 1.7) * 0.24,
+        driftX: (hash2(i, 6.8) - 0.35) * 0.32,
+        driftZ: (hash2(i, 8.1) - 0.5) * 0.28
+      });
+      ashPos[i * 3] = brazierX;
+      ashPos[i * 3 + 1] = brazierBaseY + 0.38;
+      ashPos[i * 3 + 2] = brazierZ;
+    }
+    ashGeo.setAttribute('position', new THREE.BufferAttribute(ashPos, 3));
+    const ashSpriteTex = createRadialTex([
+      [0.0, 'rgba(238, 236, 232, 0.72)'],
+      [0.5, 'rgba(210, 208, 204, 0.32)'],
+      [1.0, 'rgba(195, 195, 195, 0.0)']
+    ], 64);
+    const ashPointsMat = new THREE.PointsMaterial({
+      map: ashSpriteTex,
+      size: 0.068,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false
+    });
+    scene.add(new THREE.Points(ashGeo, ashPointsMat));
+
+    // Faint Warm Rising Ember Sparks
+    const sparkCount = 18;
+    const sparkGeo = new THREE.BufferGeometry();
+    const sparkPos = new Float32Array(sparkCount * 3);
+    const sparkMeta = [];
+    for (let i = 0; i < sparkCount; i++) {
+      sparkMeta.push({
+        phase: hash2(i, 12.1) * Math.PI * 2,
+        life: hash2(i, 14.7),
+        speed: 0.16 + hash2(i, 18.2) * 0.12,
+        rad: 0.03 + hash2(i, 21.3) * 0.16
+      });
+    }
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+    const sparkSpriteTex = createRadialTex([
+      [0.0, 'rgba(255, 220, 145, 0.95)'],
+      [0.4, 'rgba(255, 126, 46, 0.55)'],
+      [1.0, 'rgba(255, 80, 20, 0.0)']
+    ], 64);
+    const sparkPointsMat = new THREE.PointsMaterial({
+      map: sparkSpriteTex,
+      size: 0.048,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    scene.add(new THREE.Points(sparkGeo, sparkPointsMat));
+
+    // =========================================================================
+    // 9. MOTIF 2: LOW RAIN CLOUDS (AWAN), MIST, FINE SLANTED RAIN & RIPPLES
+    // =========================================================================
+    const cloudTex = createCloudPuffTex();
+    const cloudMats = [];
+    const cloudSprites = [];
+
+    const cloudDefs = [
+      { x: -7.5, y: 4.9, z: -13.2, sx:  9.2, sy: 3.6, sp: 0.09, baseOp: 0.62 },
+      { x: -1.4, y: 4.2, z: -11.4, sx: 10.6, sy: 4.0, sp: 0.12, baseOp: 0.68 },
+      { x:  5.2, y: 4.7, z: -12.8, sx:  9.8, sy: 3.8, sp: 0.09, baseOp: 0.62 },
+      { x: -4.2, y: 3.5, z: -15.8, sx: 12.0, sy: 4.4, sp: 0.07, baseOp: 0.54 },
+      { x:  2.8, y: 3.7, z: -16.4, sx: 11.6, sy: 4.1, sp: 0.08, baseOp: 0.52 },
+      { x:  9.2, y: 4.4, z: -17.5, sx: 10.4, sy: 3.8, sp: 0.07, baseOp: 0.48 },
+      { x: -8.8, y: 5.8, z: -18.8, sx: 12.8, sy: 4.5, sp: 0.06, baseOp: 0.46 },
+      { x:  0.4, y: 5.7, z: -19.2, sx: 14.2, sy: 4.8, sp: 0.06, baseOp: 0.48 },
+      { x:  6.4, y: 6.1, z: -21.5, sx: 13.5, sy: 4.5, sp: 0.05, baseOp: 0.42 },
+      { x: -2.2, y: 2.9, z: -20.5, sx: 15.0, sy: 4.2, sp: 0.05, baseOp: 0.38 }
+    ];
+    cloudDefs.forEach((cd, idx) => {
+      const mat = new THREE.SpriteMaterial({
+        map: cloudTex,
+        color: 0x8ea4b8,
+        transparent: true,
+        opacity: cd.baseOp,
+        depthWrite: false
+      });
+      cloudMats.push({ mat, baseOp: cd.baseOp, rainCol: new THREE.Color(0x889eb2), clearCol: new THREE.Color(0xd2bcc0) });
+      const sp = new THREE.Sprite(mat);
+      sp.position.set(cd.x, cd.y, cd.z);
+      sp.scale.set(cd.sx, cd.sy, 1);
+      scene.add(sp);
+      cloudSprites.push({ sprite: sp, bx: cd.x, by: cd.y, speed: cd.sp, phase: idx * 1.4 });
+    });
+
+    // Soft Distant Valley Mist Ribbons
+    const mistTex = createRadialTex([
+      [0.0, 'rgba(182, 200, 214, 0.34)'],
+      [0.55, 'rgba(164, 184, 200, 0.14)'],
+      [1.0, 'rgba(150, 172, 190, 0.0)']
+    ], 128);
+    const mistMat = new THREE.MeshBasicMaterial({
+      map: mistTex,
+      transparent: true,
+      opacity: 0.54,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const mistPlanes = [];
+    for (let i = 0; i < 5; i++) {
+      const mp = new THREE.Mesh(new THREE.PlaneGeometry(13 + (i % 2) * 4, 2.8), mistMat);
+      const bx = -8.5 + i * 4.4;
+      const bz = -7.5 - (i % 3) * 3.6;
+      mp.position.set(bx, 1.05 + (i % 2) * 0.45, bz);
+      scene.add(mp);
+      mistPlanes.push({ mesh: mp, bx, speed: 0.16 + (i % 3) * 0.05 });
+    }
+
+    // Ultra-Fine Gentle Slanted Rain Streaks (hujan)
+    const rainCount = 320;
+    const rainPositions = new Float32Array(rainCount * 6);
+    const rainDrops = [];
+    const rainSlantX = -0.095;
+    const rainLen = 0.48;
+
+    for (let i = 0; i < rainCount; i++) {
+      const rx = (hash2(i, 2.1) - 0.5) * 14.0;
+      const ry = hash2(i, 4.7) * 8.2;
+      const rz = -9.0 + hash2(i, 8.3) * 13.5;
+      const speed = 3.2 + hash2(i, 11.4) * 1.6;
+      rainDrops.push({ x: rx, y: ry, z: rz, speed });
+    }
+    const rainGeo = new THREE.BufferGeometry();
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+    const rainMat = new THREE.LineBasicMaterial({
+      color: 0xc2d5e3,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false
+    });
+    const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+    scene.add(rainLines);
+
+    // Restrained Expanding Water Ripples on Wet Bluestone Courtyard
+    const rippleTex = createRippleRingTex();
+    const rippleGeo = new THREE.PlaneGeometry(1, 1);
+    rippleGeo.rotateX(-Math.PI / 2);
+    const ripples = [];
+    for (let i = 0; i < 20; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: rippleTex,
+        color: 0xcfe0ec,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false
+      });
+      const mesh = new THREE.Mesh(rippleGeo, mat);
+      scene.add(mesh);
+      ripples.push({
+        mesh, mat,
+        age: hash2(i, 31.2) * 1.6,
+        maxAge: 1.15 + hash2(i, 33.8) * 0.65,
+        maxScale: 0.22 + hash2(i, 37.1) * 0.20,
+        seed: i * 17.3
+      });
+    }
+
+    function placeRipple(rp, idx) {
+      // Place strictly on exposed wet bluestone courtyard (outside veranda roof & brazier footprint)
+      let x = 0, z = 0;
+      for (let tries = 0; tries < 8; tries++) {
+        x = -0.85 + Math.random() * 3.25;
+        z = -2.15 + Math.random() * 4.25;
+        if (Math.hypot(x - brazierX, z - brazierZ) > 0.72) break;
+      }
+      rp.mesh.position.set(x, 0.156, z);
+    }
+    ripples.forEach((rp, idx) => placeRipple(rp, idx));
+
+    // =========================================================================
+    // 10. DUAL ATMOSPHERE BLENDING (暮雨余温 <-> 雾散微光)
+    // =========================================================================
+    let targetClear = 0.0;
+    let currentClear = 0.0;
+    const tmpColA = new THREE.Color();
+
+    function applyAtmosphere(k) {
+      skyUniforms.uClear.value = k;
+
+      // Fog softens and shifts from cool slate-teal rain mist to pale lavender-gold haze
+      scene.fog.color.copy(fogRainColor).lerp(fogClearColor, k);
+      scene.fog.density = THREE.MathUtils.lerp(0.027, 0.014, k);
+
+      // Lifted twilight lighting: luminous slate-blue dusk -> warm lavender-gold clearing
+      hemiLight.color.setHex(0xa4c3d8).lerp(new THREE.Color(0xd8c2ce), k);
+      hemiLight.groundColor.setHex(0x3b4a48).lerp(new THREE.Color(0x4f4640), k);
+      hemiLight.intensity = THREE.MathUtils.lerp(1.24, 1.40, k);
+
+      skyDirLight.color.setHex(0xaec8dc).lerp(new THREE.Color(0xf4cfa8), k);
+      skyDirLight.intensity = THREE.MathUtils.lerp(1.02, 1.32, k);
+
+      horizonRimLight.color.setHex(0xb8d4e8).lerp(new THREE.Color(0xf8cca0), k);
+      horizonRimLight.intensity = THREE.MathUtils.lerp(0.88, 1.28, k);
+
+      // Wet puddles soften slightly as rain eases
+      puddleMat.opacity = THREE.MathUtils.lerp(0.54, 0.34, k);
+      dripMat.opacity = THREE.MathUtils.lerp(0.72, 0.08, k);
+
+      // Distant hills shift gently warmer
+      for (let i = 0; i < hillMats.length; i++) {
+        hillMats[i].mat.color.copy(hillMats[i].rainCol).lerp(hillMats[i].clearCol, k);
+      }
+
+      // Clouds thin, lift slightly, and catch pale rose-gold light
+      for (let i = 0; i < cloudMats.length; i++) {
+        const cm = cloudMats[i];
+        cm.mat.color.copy(cm.rainCol).lerp(cm.clearCol, k);
+        cm.mat.opacity = cm.baseOp * THREE.MathUtils.lerp(1.0, 0.42, k);
+      }
+
+      // Mist dissipates gently & fine rain tapers to stillness
+      mistMat.opacity = THREE.MathUtils.lerp(0.54, 0.14, k);
+      rainMat.opacity = THREE.MathUtils.lerp(0.24, 0.015, k);
+      rainLines.visible = k < 0.94;
+
+      // Update Web Audio rain bed if active
+      updateAudioAtmosphere(k);
+    }
+
+    // =========================================================================
+    // 11. PROCEDURAL WEB AUDIO SOUNDSCAPE (Eaves Rain + Faint Ember Crackle + Breeze)
+    // =========================================================================
+    const audioState = {
+      ctx: null,
+      enabled: false,
+      masterGain: null,
+      rainGain: null,
+      windGain: null,
+      crackleGain: null,
+      dripTimer: null,
+      crackleTimer: null
+    };
+
+    function createNoiseBuffer(ctx, seconds = 3, type = 'pink') {
+      const len = ctx.sampleRate * seconds;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        if (type === 'pink') {
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          data[i] = (b0 + b1 + b2 + w * 0.015) * 1.4;
+        } else {
+          last = (last + 0.02 * w) / 1.02;
+          data[i] = last * 3.2;
+        }
+      }
+      return buf;
+    }
+
+    function initAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      const ctx = new AC();
+      const master = ctx.createGain();
+      master.gain.value = 0.0001;
+      master.connect(ctx.destination);
+
+      // 1. Soft steady eaves rain (bandpass + gentle lowpass pink noise)
+      const rainSrc = ctx.createBufferSource();
+      rainSrc.buffer = createNoiseBuffer(ctx, 4, 'pink');
+      rainSrc.loop = true;
+      const rainLP = ctx.createBiquadFilter();
+      rainLP.type = 'lowpass';
+      rainLP.frequency.value = 1850;
+      const rainHP = ctx.createBiquadFilter();
+      rainHP.type = 'highpass';
+      rainHP.frequency.value = 340;
+      const rainGain = ctx.createGain();
+      rainGain.gain.value = 0.16;
+      rainSrc.connect(rainHP).connect(rainLP).connect(rainGain).connect(master);
+      rainSrc.start();
+
+      // 2. Soft dusk breeze (very low warm brown noise)
+      const windSrc = ctx.createBufferSource();
+      windSrc.buffer = createNoiseBuffer(ctx, 5, 'brown');
+      windSrc.loop = true;
+      const windLP = ctx.createBiquadFilter();
+      windLP.type = 'lowpass';
+      windLP.frequency.value = 280;
+      const windGain = ctx.createGain();
+      windGain.gain.value = 0.11;
+      windSrc.connect(windLP).connect(windGain).connect(master);
+      windSrc.start();
+
+      const crackleGain = ctx.createGain();
+      crackleGain.gain.value = 0.14;
+      crackleGain.connect(master);
+
+      audioState.ctx = ctx;
+      audioState.masterGain = master;
+      audioState.rainGain = rainGain;
+      audioState.windGain = windGain;
+      audioState.crackleGain = crackleGain;
+
+      // Occasional soft eaves water drip pings
+      const scheduleDrip = () => {
+        if (audioState.enabled && audioState.ctx && currentClear < 0.75) {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          const baseFreq = 640 + Math.random() * 480;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.38, now + 0.065);
+          const vol = 0.022 * (1 - currentClear);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(vol, now + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+          osc.connect(g).connect(master);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+        audioState.dripTimer = setTimeout(scheduleDrip, 900 + Math.random() * 2200);
+      };
+      scheduleDrip();
+
+      // Very faint, delicate charcoal/wood ember micro-crackles
+      const scheduleCrackle = () => {
+        if (audioState.enabled && audioState.ctx) {
+          const now = ctx.currentTime;
+          const dur = 0.012 + Math.random() * 0.014;
+          const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < ch.length; i++) {
+            ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ch.length * 0.28));
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 1800 + Math.random() * 2400;
+          bp.Q.value = 1.6;
+          const g = ctx.createGain();
+          g.gain.value = 0.14 + Math.random() * 0.18;
+          src.connect(bp).connect(g).connect(crackleGain);
+          src.start(now);
+        }
+        audioState.crackleTimer = setTimeout(scheduleCrackle, 420 + Math.random() * 1450);
+      };
+      scheduleCrackle();
+
+      return true;
+    }
+
+    function updateAudioAtmosphere(clearK) {
+      if (!audioState.ctx || !audioState.rainGain) return;
+      const now = audioState.ctx.currentTime;
+      const targetRain = THREE.MathUtils.lerp(0.16, 0.018, clearK);
+      const targetWind = THREE.MathUtils.lerp(0.11, 0.14, clearK);
+      audioState.rainGain.gain.setTargetAtTime(targetRain, now, 0.35);
+      audioState.windGain.gain.setTargetAtTime(targetWind, now, 0.35);
+    }
+
+    const btnSound = document.getElementById('btn-sound');
+    const soundLabel = document.getElementById('sound-label');
+    function toggleSound() {
+      if (!audioState.ctx) {
+        if (!initAudio()) {
+          showToast('当前浏览器不支持 Web Audio 合成');
+          return;
+        }
+      }
+      if (audioState.ctx.state === 'suspended') {
+        audioState.ctx.resume();
+      }
+      audioState.enabled = !audioState.enabled;
+      const now = audioState.ctx.currentTime;
+      audioState.masterGain.gain.cancelScheduledValues(now);
+      audioState.masterGain.gain.setTargetAtTime(audioState.enabled ? 0.85 : 0.0001, now, 0.25);
+      updateAudioAtmosphere(currentClear);
+
+      btnSound.classList.toggle('active', audioState.enabled);
+      btnSound.setAttribute('aria-pressed', String(audioState.enabled));
+      soundLabel.textContent = audioState.enabled ? '声音开' : '声音关';
+      showToast(audioState.enabled ? '已开启暮雨与炭火环境音' : '环境音已静音');
+    }
+    btnSound.addEventListener('click', toggleSound);
+
+    // =========================================================================
+    // 12. UI INTERACTIONS: STUDY CARD, VOCAB GLOSS, CAMERAS, TIME & HOTKEYS
+    // =========================================================================
+    const VOCAB_DATA = {
+      'sederhana': {
+        term: 'sederhana',
+        meaning: '简单 / 纯粹',
+        note: '全诗的诗眼。不是贫乏或敷衍，而是剥离华丽修辞后最诚恳、最安静的深情。'
+      },
+      'tak-sempat': {
+        term: 'tak sempat',
+        meaning: '来不及',
+        note: '点出克制与遗憾之美：爱意在开口之前便已付诸行动，言语反倒显得迟缓多余。'
+      },
+      'kayu-api': {
+        term: 'kayu kepada api',
+        meaning: '木柴与火（奉献与消融）',
+        note: '木柴明知火会吞噬自己，仍静静燃烧成光与暖，隐喻不求回报的成全与消融。'
+      },
+      'abu': {
+        term: 'abu',
+        meaning: '灰烬',
+        note: '燃烧殆尽后的轻盈归宿，对应庭前炭火盆中缓缓升起、散入暮色的细白微灰。'
+      },
+      'isyarat': {
+        term: 'isyarat',
+        meaning: '暗号 / 无声示意',
+        note: '比「话语（kata）」更轻、更无形的默契，只需一眼或一滴雨便能心领神会。'
+      },
+      'awan-hujan': {
+        term: 'awan kepada hujan',
+        meaning: '云与雨',
+        note: '云朵化作细雨落向大地，以自身的消散换来万物的润泽，呼应前节木柴与火的意象。'
+      },
+      'tiada': {
+        term: 'menjadikannya tiada',
+        meaning: '化为乌有 / 无我之爱',
+        note: 'tiada 意为“不复存在”。云化雨而归于无形，象征忘却自我、彻底融入对方的爱。'
+      }
+    };
+
+    const toastEl = document.getElementById('toast-pill');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    const studyCard = document.getElementById('study-card');
+    const btnStudy = document.getElementById('btn-study');
+    const btnCloseCard = document.getElementById('btn-close-card');
+    const vocabGloss = document.getElementById('vocab-gloss');
+    const glossTerm = document.getElementById('gloss-term');
+    const glossMeaning = document.getElementById('gloss-meaning');
+    const glossNote = document.getElementById('gloss-note');
+    const btnCloseGloss = document.getElementById('btn-close-gloss');
+
+    function setStudyOpen(open) {
+      studyCard.classList.toggle('open', open);
+      btnStudy.classList.toggle('active', open);
+      btnStudy.setAttribute('aria-expanded', String(open));
+    }
+    btnStudy.addEventListener('click', () => setStudyOpen(!studyCard.classList.contains('open')));
+    btnCloseCard.addEventListener('click', () => setStudyOpen(false));
+
+    const vocabSpans = document.querySelectorAll('.vocab');
+    vocabSpans.forEach((el) => {
+      el.addEventListener('click', () => {
+        const info = VOCAB_DATA[el.dataset.key];
+        if (!info) return;
+        vocabSpans.forEach((v) => v.classList.remove('active'));
+        el.classList.add('active');
+        glossTerm.textContent = info.term;
+        glossMeaning.textContent = info.meaning;
+        glossNote.textContent = info.note;
+        vocabGloss.classList.add('visible');
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    });
+
+    btnCloseGloss.addEventListener('click', () => {
+      vocabGloss.classList.remove('visible');
+      vocabSpans.forEach((v) => v.classList.remove('active'));
+    });
+
+    // Pure view toggle (H key)
+    const btnPure = document.getElementById('btn-pure');
+    const btnExitPure = document.getElementById('btn-exit-pure');
+    function togglePureMode(force) {
+      const next = typeof force === 'boolean' ? force : !document.body.classList.contains('pure-mode');
+      document.body.classList.toggle('pure-mode', next);
+      if (next) setStudyOpen(false);
+    }
+    btnPure.addEventListener('click', () => togglePureMode(true));
+    btnExitPure.addEventListener('click', () => togglePureMode(false));
+
+    // Camera presets
+    const camBtns = document.querySelectorAll('.cam-btn');
+    camBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        camBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        moveCameraTo(btn.dataset.cam);
+      });
+    });
+
+    // Time-of-day modes
+    const timeBtns = document.querySelectorAll('.time-btn');
+    timeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        timeBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        targetClear = btn.dataset.time === 'clearing' ? 1.0 : 0.0;
+      });
+    });
+
+    // Keyboard shortcuts: H = Pure View, M = Sound Toggle
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const key = e.key.toLowerCase();
+      if (key === 'h') {
+        togglePureMode();
+      } else if (key === 'm') {
+        toggleSound();
+      }
+    });
+
+    // Resize handler
+    window.addEventListener('resize', () => {
+      camera.fov = isPortrait() ? 49 : 41;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+      bloomPass.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 13. ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      skyUniforms.uTime.value = t;
+
+      // Smooth atmosphere transition (暮雨余温 <-> 雾散微光)
+      if (Math.abs(currentClear - targetClear) > 0.0005) {
+        currentClear = THREE.MathUtils.lerp(currentClear, targetClear, Math.min(1, dt * 2.2));
+        applyAtmosphere(currentClear);
+      }
+
+      // Gentle breathing hearth embers & warm paper lantern sway
+      const emberPulse = 1.0 + Math.sin(t * 2.4) * 0.09 + Math.cos(t * 5.1) * 0.04;
+      emberLight.intensity = THREE.MathUtils.lerp(3.45, 2.55, currentClear) * emberPulse;
+      charredLogMat.emissiveIntensity = 1.75 * emberPulse;
+      ashBedMat.emissiveIntensity = 0.90 * emberPulse;
+      emberHaloMat.opacity = 0.66 * emberPulse;
+
+      lanternPivot.rotation.z = Math.sin(t * 1.15) * 0.045;
+      lanternPivot.rotation.x = Math.cos(t * 0.85) * 0.028;
+      lanternLight.intensity = THREE.MathUtils.lerp(2.25, 1.55, currentClear) * (0.96 + Math.sin(t * 3.8) * 0.04);
+
+      // Warm reflection pools shimmering gently across wet courtyard stones
+      emberReflMat.opacity = THREE.MathUtils.lerp(0.84, 0.56, currentClear) * emberPulse;
+      lanternReflMat.opacity = THREE.MathUtils.lerp(0.72, 0.44, currentClear) * (0.95 + Math.sin(t * 3.2) * 0.05);
+
+      // Gentle bamboo & tropical fern breeze sway
+      bambooSwayGroup.rotation.z = Math.sin(t * 0.9) * 0.032;
+      bambooSwayGroup.rotation.x = Math.cos(t * 0.72) * 0.020;
+      for (let i = 0; i < fernGroups.length; i++) {
+        const fg = fernGroups[i];
+        fg.group.rotation.z = Math.sin(t * 1.15 + fg.phase) * 0.038;
+        fg.group.rotation.x = Math.cos(t * 0.95 + fg.phase) * 0.024;
+      }
+
+      // Eaves dripping water droplets (屋檐滴水)
+      const dripActive = currentClear < 0.85;
+      for (let i = 0; i < eavesDrips.length; i++) {
+        const d = eavesDrips[i];
+        d.mesh.visible = dripActive;
+        if (!dripActive) continue;
+        if (d.wait > 0) {
+          d.wait -= dt;
+          d.mesh.position.set(d.x, 2.28, d.z);
+          d.mesh.scale.setScalar(0.55 + Math.max(0, 1 - d.wait) * 0.45);
+        } else {
+          d.vy += 6.2 * dt;
+          d.y -= d.vy * dt;
+          d.mesh.position.set(d.x, d.y, d.z);
+          d.mesh.scale.setScalar(1.0);
+          if (d.y <= 0.16) {
+            d.y = 2.28;
+            d.vy = 0;
+            d.wait = 0.65 + hash2(i + t * 0.3, 19.4) * 1.85;
+          }
+        }
+      }
+
+      // Rising pale translucent ash flakes (abu)
+      const aArr = ashGeo.attributes.position.array;
+      for (let i = 0; i < ashCount; i++) {
+        const am = ashMeta[i];
+        am.life += dt * am.speed;
+        if (am.life > 1.0) am.life -= 1.0;
+        const h = am.life * 2.25;
+        const swirl = t * 0.75 + am.phase;
+        aArr[i * 3]     = brazierX + Math.cos(swirl) * (am.rad + am.life * 0.26) + am.driftX * am.life;
+        aArr[i * 3 + 1] = brazierBaseY + 0.36 + h;
+        aArr[i * 3 + 2] = brazierZ + Math.sin(swirl * 0.9) * (am.rad + am.life * 0.22) + am.driftZ * am.life;
+      }
+      ashGeo.attributes.position.needsUpdate = true;
+
+      // Faint rising ember sparks
+      const sArr = sparkGeo.attributes.position.array;
+      for (let i = 0; i < sparkCount; i++) {
+        const sm = sparkMeta[i];
+        sm.life += dt * sm.speed;
+        if (sm.life > 1.0) sm.life -= 1.0;
+        const h = sm.life * 1.45;
+        const sw = t * 1.4 + sm.phase;
+        sArr[i * 3]     = brazierX + Math.cos(sw) * (sm.rad + sm.life * 0.14);
+        sArr[i * 3 + 1] = brazierBaseY + 0.38 + h;
+        sArr[i * 3 + 2] = brazierZ + Math.sin(sw) * (sm.rad + sm.life * 0.14);
+      }
+      sparkGeo.attributes.position.needsUpdate = true;
+
+      // Slow drifting low rain clouds & valley mist
+      for (let i = 0; i < cloudSprites.length; i++) {
+        const cs = cloudSprites[i];
+        cs.sprite.position.x = cs.bx + Math.sin(t * cs.speed + cs.phase) * 1.8;
+        cs.sprite.position.y = cs.by + currentClear * 0.85 + Math.cos(t * cs.speed * 0.7 + cs.phase) * 0.18;
+      }
+      for (let i = 0; i < mistPlanes.length; i++) {
+        const mp = mistPlanes[i];
+        mp.mesh.position.x = mp.bx + Math.sin(t * mp.speed + i) * 1.9;
+      }
+
+      // Fine slanted rain streaks
+      if (rainLines.visible) {
+        const rArr = rainGeo.attributes.position.array;
+        for (let i = 0; i < rainCount; i++) {
+          const rd = rainDrops[i];
+          rd.y -= rd.speed * dt;
+          rd.x += rainSlantX * rd.speed * dt;
+          if (rd.y < 0.12) {
+            rd.y = 7.6 + Math.random() * 1.2;
+            rd.x = (Math.random() - 0.5) * 14.0;
+            rd.z = -9.0 + Math.random() * 13.5;
+          }
+          const idx = i * 6;
+          rArr[idx]     = rd.x;
+          rArr[idx + 1] = rd.y;
+          rArr[idx + 2] = rd.z;
+          rArr[idx + 3] = rd.x - rainSlantX * rainLen;
+          rArr[idx + 4] = rd.y + rainLen;
+          rArr[idx + 5] = rd.z;
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+      }
+
+      // Restrained expanding ripples on wet bluestone courtyard
+      const rainStrength = Math.max(0, 1.0 - currentClear * 1.15);
+      for (let i = 0; i < ripples.length; i++) {
+        const rp = ripples[i];
+        rp.age += dt;
+        if (rp.age >= rp.maxAge) {
+          rp.age = 0;
+          placeRipple(rp, i);
+        }
+        const u = rp.age / rp.maxAge;
+        const sc = 0.04 + u * rp.maxScale;
+        rp.mesh.scale.set(sc, 1, sc);
+        rp.mat.opacity = Math.sin(u * Math.PI) * 0.36 * rainStrength;
+      }
+
+      // Smooth camera preset transitions
+      if (camAnim) {
+        camAnim.t += dt / camAnim.duration;
+        const u = Math.min(1, camAnim.t);
+        const ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        camera.position.lerpVectors(camAnim.startPos, camAnim.goalPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.goalTarget, ease);
+        if (u >= 1) camAnim = null;
+      }
+
+      controls.update();
+
+      // Safety guard: strictly above courtyard & never behind eaves back wall
+      if (camera.position.y < 0.62) camera.position.y = 0.62;
+      if (camera.position.z < -0.25) camera.position.z = -0.25;
+
+      composer.render();
+    }
+
+    applyAtmosphere(0.0);
+    animate();
+
+    requestAnimationFrame(() => {
+      document.getElementById('loading-veil').classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
