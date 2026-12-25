@@ -1,0 +1,2949 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Aku · Chairil Anwar — 3D 交互诗歌微缩场景</title>
+  <style>
+    :root {
+      --bg-void: #070a0d;
+      --ink-primary: #f2ece2;
+      --ink-secondary: rgba(242, 236, 226, 0.84);
+      --ink-muted: rgba(232, 224, 212, 0.64);
+      --glass-bg: rgba(14, 17, 20, 0.78);
+      --glass-card: rgba(14, 15, 18, 0.90);
+      --glass-border: rgba(225, 214, 198, 0.16);
+      --glass-border-strong: rgba(225, 214, 198, 0.30);
+      --accent-ember: #d95a38;
+      --accent-gold: #e09a56;
+      --accent-storm: #7ea6ba;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Subtle cinematic vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 48%, rgba(4,7,10,0.52) 100%);
+    }
+
+    /* Loading Overlay */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #070a0d;
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-title {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      letter-spacing: 0.16em;
+      color: var(--ink-primary);
+    }
+    .loader-sub {
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+    }
+    .loader-bar {
+      width: 120px;
+      height: 2px;
+      background: rgba(255,255,255,0.12);
+      overflow: hidden;
+      border-radius: 2px;
+    }
+    .loader-bar::after {
+      content: "";
+      display: block;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--accent-ember), transparent);
+      animation: slideLoad 1.2s ease-in-out infinite;
+    }
+    @keyframes slideLoad {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+
+    /* HUD Wrapper */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    body.pure-view .hud-layer {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.pure-view .hud-layer * {
+      pointer-events: none !important;
+    }
+
+    /* Pure View Restore Pill (subtle, accessible on mobile & desktop) */
+    #pure-restore-btn {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      right: 16px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(236, 230, 220, 0.22);
+      background: rgba(12, 15, 18, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(236, 230, 220, 0.72);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, background 0.2s ease, color 0.2s ease;
+    }
+    body.pure-view #pure-restore-btn {
+      opacity: 0.42;
+      pointer-events: auto;
+    }
+    body.pure-view #pure-restore-btn:hover,
+    body.pure-view #pure-restore-btn:active {
+      opacity: 0.95;
+      background: rgba(18, 22, 26, 0.78);
+      color: var(--ink-primary);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: absolute;
+      top: calc(14px + var(--safe-top));
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-block {
+      pointer-events: auto;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(14, 17, 20, 0.66), rgba(14, 17, 20, 0.32));
+      border: 1px solid rgba(225, 214, 198, 0.12);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .title-main {
+      font-family: var(--font-serif);
+      font-size: clamp(1rem, 2.4vw, 1.24rem);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--ink-primary);
+      line-height: 1.25;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.6);
+    }
+    .title-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+    .pill-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+    .pill-btn:hover {
+      border-color: var(--glass-border-strong);
+      color: var(--ink-primary);
+      background: rgba(28, 32, 36, 0.84);
+    }
+    .pill-btn.active {
+      border-color: rgba(217, 90, 56, 0.65);
+      background: rgba(168, 56, 30, 0.28);
+      color: #f8ece4;
+      box-shadow: 0 0 14px rgba(217, 90, 56, 0.18);
+    }
+    .pill-btn.storm-active {
+      border-color: rgba(126, 166, 186, 0.65);
+      background: rgba(68, 108, 128, 0.30);
+      color: #edf5f9;
+      box-shadow: 0 0 14px rgba(126, 166, 186, 0.18);
+    }
+
+    /* Study Card (Dark Rice-Paper Translucent Floating Card) */
+    #study-card {
+      position: absolute;
+      top: calc(74px + var(--safe-top));
+      left: 16px;
+      width: min(390px, calc(100vw - 32px));
+      max-height: calc(100vh - 170px - var(--safe-top) - var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      border: 1px solid rgba(226, 214, 194, 0.20);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(235, 220, 198, 0.07), transparent 55%),
+        radial-gradient(circle at 85% 90%, rgba(196, 86, 52, 0.08), transparent 50%),
+        var(--glass-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 248, 236, 0.08);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.98);
+      transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    #study-card.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 11px;
+      border-bottom: 1px solid rgba(226, 214, 194, 0.12);
+      flex-shrink: 0;
+    }
+    .card-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--ink-primary);
+    }
+    .card-meta {
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+    }
+    .card-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(226, 214, 194, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      transition: all 0.2s ease;
+    }
+    .card-close:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--ink-primary);
+    }
+
+    .card-body {
+      padding: 14px 16px 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    .card-body::-webkit-scrollbar {
+      width: 4px;
+    }
+    .card-body::-webkit-scrollbar-thumb {
+      background: rgba(226, 214, 194, 0.2);
+      border-radius: 4px;
+    }
+
+    .stanza {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed rgba(226, 214, 194, 0.11);
+    }
+    .stanza:last-of-type {
+      margin-bottom: 10px;
+      padding-bottom: 4px;
+      border-bottom: none;
+    }
+    .poem-id {
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      line-height: 1.7;
+      color: #f3ede3;
+      letter-spacing: 0.015em;
+    }
+    .poem-zh {
+      margin-top: 5px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      letter-spacing: 0.04em;
+    }
+
+    /* Interactive Glossary Highlight Term */
+    .term {
+      display: inline;
+      font-family: inherit;
+      font-size: inherit;
+      font-style: italic;
+      color: #f2b487;
+      background: rgba(217, 90, 56, 0.18);
+      border: none;
+      border-bottom: 1px solid rgba(224, 154, 86, 0.65);
+      border-radius: 3px;
+      padding: 0 3px 1px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .term:hover,
+    .term.selected {
+      background: rgba(217, 90, 56, 0.42);
+      color: #fff6ee;
+      border-bottom-color: #ffd3a8;
+    }
+
+    /* Term Annotation Box */
+    .term-panel {
+      margin-top: 4px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid rgba(224, 154, 86, 0.28);
+      background: rgba(14, 15, 17, 0.68);
+      transition: all 0.25s ease;
+    }
+    .term-panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .term-word {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-style: italic;
+      font-weight: 600;
+      color: #f4be92;
+    }
+    .term-tag {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(217, 90, 56, 0.22);
+      color: #f4c6a8;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .term-desc {
+      font-size: 12.2px;
+      line-height: 1.65;
+      color: rgba(236, 230, 220, 0.86);
+    }
+    .term-hint {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    /* Bottom Control Dock */
+    .bottom-dock {
+      position: absolute;
+      bottom: calc(16px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: auto;
+      max-width: calc(100vw - 24px);
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    .dock-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+    .dock-btn:hover {
+      color: var(--ink-primary);
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .dock-btn.active {
+      background: rgba(236, 230, 220, 0.16);
+      border-color: rgba(236, 230, 220, 0.26);
+      color: #ffffff;
+    }
+    .dock-btn.mode-storm.active {
+      background: rgba(84, 128, 152, 0.34);
+      border-color: rgba(138, 184, 208, 0.50);
+      color: #eef7fb;
+    }
+    .dock-btn.mode-dawn.active {
+      background: rgba(188, 66, 34, 0.38);
+      border-color: rgba(232, 134, 78, 0.56);
+      color: #fff2e8;
+    }
+
+    /* Subtle floating verse whisper on pure view or desktop? Keep minimal - none needed, focus on 3D */
+
+    /* Mobile Portrait Responsive Layout */
+    @media (max-width: 680px) {
+      .top-bar {
+        top: calc(10px + var(--safe-top));
+        left: 10px;
+        right: 10px;
+        gap: 6px;
+        align-items: center;
+      }
+      .title-block {
+        padding: 6px 10px;
+      }
+      .title-main {
+        font-size: 14px;
+      }
+      .title-sub {
+        font-size: 10px;
+      }
+      .top-actions {
+        gap: 5px;
+      }
+      .pill-btn {
+        padding: 7px 9px;
+        font-size: 11.5px;
+        gap: 4px;
+      }
+      .pill-btn .btn-label-hide-xs {
+        display: none;
+      }
+
+      /* Mobile bottom drawer study card that keeps upper 3D subject visible */
+      #study-card {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: calc(108px + var(--safe-bottom));
+        width: auto;
+        max-height: 44vh;
+        transform: translateY(16px);
+      }
+      #study-card.open {
+        transform: translateY(0);
+      }
+
+      .bottom-dock {
+        bottom: calc(10px + var(--safe-bottom));
+        flex-direction: column;
+        gap: 6px;
+        width: calc(100vw - 20px);
+      }
+      .dock-group {
+        width: auto;
+        max-width: 100%;
+        justify-content: center;
+      }
+      .dock-btn {
+        padding: 6px 11px;
+        font-size: 11.5px;
+      }
+    }
+
+    /* Error Fallback */
+    #error-banner {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(7, 10, 13, 0.94);
+      text-align: center;
+    }
+    #error-banner .error-box {
+      max-width: 420px;
+      padding: 24px;
+      border-radius: 14px;
+      border: 1px solid rgba(217, 90, 56, 0.4);
+      background: rgba(20, 22, 25, 0.95);
+    }
+    #error-banner h2 {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      margin-bottom: 10px;
+      color: #f4be92;
+    }
+    #error-banner p {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="loader">
+    <div class="loader-title">AKU · 我</div>
+    <div class="loader-bar"></div>
+    <div class="loader-sub">正在构筑爪哇风暴荒原…</div>
+  </div>
+
+  <div id="error-banner">
+    <div class="error-box">
+      <h2>3D 场景加载受限</h2>
+      <p id="error-msg">请确保网络连接正常以加载 Three.js 模块，且浏览器已启用 WebGL。</p>
+    </div>
+  </div>
+
+  <div id="canvas-container"></div>
+  <div class="vignette"></div>
+
+  <!-- Subtle restore button visible only in Pure View -->
+  <button id="pure-restore-btn" type="button" title="退出纯净视角 (H)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+    <span>恢复界面 (H)</span>
+  </button>
+
+  <div class="hud-layer">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="title-block">
+        <div class="title-main">Aku · Chairil Anwar</div>
+        <div class="title-sub">《我》· 1943 印尼现代主义诗境</div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-card" class="pill-btn" type="button" aria-expanded="false" title="展开/收起双语研习卡片">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span>研习卡片</span>
+        </button>
+
+        <button id="btn-audio" class="pill-btn" type="button" aria-pressed="false" title="风雨远雷声效开关 (M)">
+          <svg id="icon-audio-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+          <svg id="icon-audio-on" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <span>声音</span>
+        </button>
+
+        <button id="btn-pure" class="pill-btn" type="button" title="纯净视角，隐藏全部界面 (H)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+          <span>纯净视角</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bilingual Study Card -->
+    <aside id="study-card" aria-label="《Aku》双语研习卡片">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <div class="card-title">《Aku》（我）核心诗节研习</div>
+          <div class="card-meta">Chairil Anwar · 1943年3月 · 点击高亮词条赏析</div>
+        </div>
+        <button id="btn-card-close" class="card-close" type="button" aria-label="关闭研习卡片">×</button>
+      </div>
+
+      <div class="card-body">
+        <div class="stanza">
+          <div class="poem-id">
+            Aku ini <button class="term" type="button" data-term="binatang jalang">binatang jalang</button><br/>
+            Dari kumpulannya <button class="term" type="button" data-term="terbuang">terbuang</button>
+          </div>
+          <div class="poem-zh">
+            我是一头狂野的兽<br/>
+            被群类放逐遗弃
+          </div>
+        </div>
+
+        <div class="stanza">
+          <div class="poem-id">
+            Biar <button class="term" type="button" data-term="peluru">peluru</button> menembus kulitku<br/>
+            Aku tetap <button class="term" type="button" data-term="meradang menerjang">meradang menerjang</button>
+          </div>
+          <div class="poem-zh">
+            任凭子弹穿透我的皮肉<br/>
+            我依然怒吼着向前猛冲
+          </div>
+        </div>
+
+        <div class="stanza">
+          <div class="poem-id">
+            <button class="term" type="button" data-term="luka dan bisa">Luka dan bisa</button> kubawa berlari<br/>
+            Berlari<br/>
+            Hingga hilang pedih peri
+          </div>
+          <div class="poem-zh">
+            我带着伤口与毒液狂奔<br/>
+            狂奔<br/>
+            直到剧痛与悲伤消散
+          </div>
+        </div>
+
+        <div class="stanza">
+          <div class="poem-id">
+            Dan aku akan lebih tidak peduli<br/>
+            Aku mau hidup <button class="term" type="button" data-term="seribu tahun lagi">seribu tahun lagi</button>
+          </div>
+          <div class="poem-zh">
+            我将更加无所顾忌<br/>
+            我要再活一千年
+          </div>
+        </div>
+
+        <!-- Term Appreciation Panel -->
+        <div id="term-panel" class="term-panel">
+          <div id="term-content">
+            <div class="term-hint">点击上方任意高亮印尼语词条（如 <em>binatang jalang</em>、<em>seribu tahun lagi</em>），查看中文释义与修辞赏析。</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom Controls: 3 Cameras + 2 Atmospheres -->
+    <nav class="bottom-dock" aria-label="镜头与氛围控制">
+      <div class="dock-group" role="group" aria-label="镜头视角">
+        <button class="dock-btn active" type="button" data-cam="panorama">荒原全景</button>
+        <button class="dock-btn" type="button" data-cam="beast">孤兽迎风</button>
+        <button class="dock-btn" type="button" data-cam="volcano">火山远眺</button>
+      </div>
+
+      <div class="dock-group" role="group" aria-label="天候氛围">
+        <button id="btn-mode-storm" class="dock-btn mode-storm active" type="button" data-mode="storm">雷暴暗夜</button>
+        <button id="btn-mode-dawn" class="dock-btn mode-dawn" type="button" data-mode="dawn">破晓怒火</button>
+      </div>
+    </nav>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. GLOSSARY DATA & UI BINDING
+    // =========================================================================
+    const GLOSSARY = {
+      'binatang jalang': {
+        word: 'binatang jalang',
+        tag: '狂野的兽 · 核心隐喻',
+        desc: '字面意为“不受驯服的野兽”。诗人以孤傲凶猛的野兽自喻，彻底打破印尼旧文学温婉抒情的传统，宣言一种拒绝被殖民秩序与庸常规范驯化的现代个人生命力。'
+      },
+      'terbuang': {
+        word: 'terbuang',
+        tag: '被放逐 · 孤绝姿态',
+        desc: '意为“被抛弃、被放逐”。在诗中这并非自怜的悲鸣，而是诗人主动接纳的边缘处境——唯有脱离盲从的群类，灵魂才能在荒原风暴中获得绝对自由。'
+      },
+      'peluru': {
+        word: 'peluru',
+        tag: '子弹 · 压迫与暴力具象',
+        desc: '指代殖民统治、战乱压迫与命运的重创。与后文“穿透我的皮肉”并置，将抽象的精神抗争转化为极具痛感与硝烟味的肉身搏斗。'
+      },
+      'meradang menerjang': {
+        word: 'meradang menerjang',
+        tag: '怒吼冲锋 · 动词叠用与音韵张力',
+        desc: '“暴怒嘶吼着猛冲突击”。两个强劲动词连续排比，辅以印尼语密集的颤音 r 与双音节重拍，模拟出野兽迎着暴雨和枪林弹雨向前猛扑的爆发节奏。'
+      },
+      'luka dan bisa': {
+        word: 'luka dan bisa',
+        tag: '伤口与毒液 · 痛感转化',
+        desc: '意为“创口与剧毒”。诗人拒绝停下舔舐伤口，反而携带着创伤与毒液继续狂奔（kubawa berlari），以极致的奔袭行动超越并焚毁痛苦。'
+      },
+      'seribu tahun lagi': {
+        word: 'seribu tahun lagi',
+        tag: '一千年 · 夸张与生命意志',
+        desc: '全诗最著名的收束句，以宏大夸张表达超越肉体朽坏的永恒生命渴望——不仅是对独立自由的呐喊，更成为印尼现代主义诗歌不朽的精神图腾。'
+      }
+    };
+
+    // =========================================================================
+    // 2. PROCEDURAL NOISE & MATH HELPERS
+    // =========================================================================
+    function hash2(x, y) {
+      const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return h - Math.floor(h);
+    }
+
+    function smoothNoise2D(x, y) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy);
+      const b = hash2(ix + 1, iy);
+      const c = hash2(ix, iy + 1);
+      const d = hash2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    function fbm2D(x, y, octaves = 4) {
+      let val = 0;
+      let amp = 0.5;
+      let freq = 1.0;
+      for (let i = 0; i < octaves; i++) {
+        val += amp * (smoothNoise2D(x * freq, y * freq) * 2 - 1);
+        freq *= 2.03;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    function clamp(v, lo, hi) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    // Shared terrain heightfield so terrain mesh, grass, rocks, ripples align accurately
+    const ROCK_CENTER = new THREE.Vector2(0.4, 3.6);
+    function getTerrainHeight(x, z) {
+      // Broad smooth FBM volcanic wasteland undulation
+      const broad = fbm2D(x * 0.042 + 2.3, z * 0.042 - 1.7, 4) * 2.1;
+      const detail = fbm2D(x * 0.14 - 4.1, z * 0.14 + 3.2, 3) * 0.35;
+
+      // Keep a shallow misty valley between hero rock and distant volcano for clear sightline
+      const valleyDist = Math.abs(z + 18.0);
+      const valleyDip = -Math.exp(-(valleyDist * valleyDist) / 260.0) * 1.45;
+
+      // Gently frame the left/right edges into dark volcanic ridges
+      const sideRise = Math.pow(clamp(Math.abs(x) / 42.0, 0, 1), 2.1) * 4.5;
+
+      // Grounded rise under the central-front basalt outcrop
+      const dx = x - ROCK_CENTER.x;
+      const dz = z - ROCK_CENTER.y;
+      const d2 = dx * dx + dz * dz;
+      const mound = Math.exp(-d2 / 34.0) * 1.45;
+
+      return broad + detail + valleyDip + sideRise + mound - 0.5;
+    }
+
+    // =========================================================================
+    // 3. PROCEDURAL CANVAS PBR TEXTURES (ZERO EXTERNAL ASSETS)
+    // =========================================================================
+    function createTerrainTextures() {
+      const size = 512;
+      const diffC = document.createElement('canvas');
+      const bumpC = document.createElement('canvas');
+      const roughC = document.createElement('canvas');
+      diffC.width = bumpC.width = roughC.width = size;
+      diffC.height = bumpC.height = roughC.height = size;
+
+      const dCtx = diffC.getContext('2d');
+      const bCtx = bumpC.getContext('2d');
+      const rCtx = roughC.getContext('2d');
+
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size;
+          const v = y / size;
+          // Tileable-friendly low-freq blend using wrapped coords
+          const nx = Math.cos(u * Math.PI * 2) * 1.6 + Math.sin(v * Math.PI * 2) * 0.4;
+          const ny = Math.sin(u * Math.PI * 2) * 1.6 + Math.cos(v * Math.PI * 2) * 1.6;
+          const n1 = fbm2D(nx * 2.2 + 5.1, ny * 2.2 - 2.4, 4);
+          const n2 = fbm2D(u * 26.0, v * 26.0, 3);
+          const grit = hash2(x * 1.3, y * 1.7);
+
+          const idx = (y * size + x) * 4;
+
+          // Low-saturation dark cyan-brown volcanic wasteland soil & damp ash
+          const tone = clamp(0.5 + n1 * 0.35 + n2 * 0.16 + (grit - 0.5) * 0.08, 0, 1);
+          const puddleMask = clamp((0.26 - (n1 + 0.5)) * 3.8, 0, 1);
+
+          const r = Math.round(lerp(34, 58, tone) * (1 - puddleMask * 0.28));
+          const g = Math.round(lerp(38, 56, tone) * (1 - puddleMask * 0.22));
+          const b = Math.round(lerp(40, 52, tone) * (1 - puddleMask * 0.14));
+
+          dImg.data[idx] = r;
+          dImg.data[idx + 1] = g;
+          dImg.data[idx + 2] = b;
+          dImg.data[idx + 3] = 255;
+
+          const bVal = Math.round(clamp(0.5 + n1 * 0.32 + n2 * 0.25 + (grit - 0.5) * 0.14, 0, 1) * 255);
+          bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bVal;
+          bImg.data[idx + 3] = 255;
+
+          // Damp patches reflect rain/lightning slightly; dry ash stays matte
+          const rough = lerp(0.90, 0.26, puddleMask) + (grit - 0.5) * 0.06;
+          const rVal = Math.round(clamp(rough, 0.2, 0.98) * 255);
+          rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rVal;
+          rImg.data[idx + 3] = 255;
+        }
+      }
+
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+
+      const setup = (c, isColor = false) => {
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(14, 14);
+        if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+      return {
+        map: setup(diffC, true),
+        bumpMap: setup(bumpC, false),
+        roughnessMap: setup(roughC, false)
+      };
+    }
+
+    function createBasaltTextures() {
+      const size = 512;
+      const diffC = document.createElement('canvas');
+      const bumpC = document.createElement('canvas');
+      const roughC = document.createElement('canvas');
+      diffC.width = bumpC.width = roughC.width = size;
+      diffC.height = bumpC.height = roughC.height = size;
+
+      const dCtx = diffC.getContext('2d');
+      const bCtx = bumpC.getContext('2d');
+      const rCtx = roughC.getContext('2d');
+
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size;
+          const v = y / size;
+          // Angular strata & basalt fractures
+          const strata = fbm2D(u * 5.0, v * 14.0, 4);
+          const crack = Math.abs(fbm2D(u * 11.0 + 3.1, v * 11.0 - 1.9, 3));
+          const fracture = crack < 0.065 ? (1 - crack / 0.065) : 0;
+          const pore = hash2(x * 1.9, y * 2.3);
+
+          const base = clamp(0.45 + strata * 0.32 - fracture * 0.42 + (pore - 0.5) * 0.08, 0, 1);
+          const idx = (y * size + x) * 4;
+
+          dImg.data[idx] = Math.round(lerp(24, 62, base));
+          dImg.data[idx + 1] = Math.round(lerp(28, 66, base));
+          dImg.data[idx + 2] = Math.round(lerp(31, 70, base));
+          dImg.data[idx + 3] = 255;
+
+          const bVal = Math.round(clamp(0.55 + strata * 0.35 - fracture * 0.55 + (pore - 0.5) * 0.14, 0, 1) * 255);
+          bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bVal;
+          bImg.data[idx + 3] = 255;
+
+          // Rain-dampened basalt rock: mostly rough with slight wet sheen on ridges
+          const roughVal = Math.round(clamp(0.76 - strata * 0.14 + fracture * 0.18, 0.52, 0.96) * 255);
+          rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = roughVal;
+          rImg.data[idx + 3] = 255;
+        }
+      }
+
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+
+      const setup = (c, isColor = false) => {
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2.5, 2.5);
+        if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+      return {
+        map: setup(diffC, true),
+        bumpMap: setup(bumpC, false),
+        roughnessMap: setup(roughC, false)
+      };
+    }
+
+    function createFurTextures() {
+      // Matte charcoal-black / deep burnt-umber coarse wild beast fur (roughness ~0.90)
+      const size = 512;
+      const diffC = document.createElement('canvas');
+      const bumpC = document.createElement('canvas');
+      const roughC = document.createElement('canvas');
+      diffC.width = bumpC.width = roughC.width = size;
+      diffC.height = bumpC.height = roughC.height = size;
+
+      const dCtx = diffC.getContext('2d');
+      const bCtx = bumpC.getContext('2d');
+      const rCtx = roughC.getContext('2d');
+
+      // Base charcoal-umber hide
+      dCtx.fillStyle = '#241f1d';
+      dCtx.fillRect(0, 0, size, size);
+      bCtx.fillStyle = '#707070';
+      bCtx.fillRect(0, 0, size, size);
+      rCtx.fillStyle = '#e5e5e5'; // ~0.90 base roughness
+      rCtx.fillRect(0, 0, size, size);
+
+      // Draw thousands of directional coarse fur strokes
+      for (let i = 0; i < 9500; i++) {
+        const x = hash2(i, 1.13) * size;
+        const y = hash2(i, 7.41) * size;
+        const len = 10 + hash2(i, 3.7) * 22;
+        const angle = (hash2(i, 9.2) - 0.5) * 0.28 + Math.PI * 0.5;
+        const shade = hash2(i, 5.5);
+
+        const ex = x + Math.cos(angle) * len;
+        const ey = y + Math.sin(angle) * len;
+
+        // Charcoal & deep burnt umber variation with subtle weathered ash-brown tips
+        const r = Math.round(lerp(24, 62, shade));
+        const g = Math.round(lerp(20, 48, shade));
+        const b = Math.round(lerp(19, 43, shade));
+        dCtx.strokeStyle = `rgba(${r},${g},${b},0.62)`;
+        dCtx.lineWidth = 0.8 + hash2(i, 11.4) * 1.6;
+        dCtx.beginPath();
+        dCtx.moveTo(x, y);
+        dCtx.lineTo(ex, ey);
+        dCtx.stroke();
+
+        // Matching fur strand bump height
+        const bv = Math.round(lerp(45, 225, shade));
+        bCtx.strokeStyle = `rgba(${bv},${bv},${bv},0.55)`;
+        bCtx.lineWidth = 1.1;
+        bCtx.beginPath();
+        bCtx.moveTo(x, y);
+        bCtx.lineTo(ex, ey);
+        bCtx.stroke();
+
+        // Keep roughness strictly matte around 0.86 - 0.96
+        const rv = Math.round(lerp(218, 246, shade));
+        rCtx.strokeStyle = `rgba(${rv},${rv},${rv},0.45)`;
+        rCtx.lineWidth = 1.2;
+        rCtx.beginPath();
+        rCtx.moveTo(x, y);
+        rCtx.lineTo(ex, ey);
+        rCtx.stroke();
+      }
+
+      const setup = (c, isColor = false) => {
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+      return {
+        map: setup(diffC, true),
+        bumpMap: setup(bumpC, false),
+        roughnessMap: setup(roughC, false)
+      };
+    }
+
+    function createGlowSpriteTexture(innerColor, midColor) {
+      const size = 128;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      g.addColorStop(0.0, innerColor);
+      g.addColorStop(0.35, midColor);
+      g.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. ORGANIC SCULPTED LOFT HELPER (FOR ANATOMICAL WILD BEAST)
+    // =========================================================================
+    function createLoftedGeometry(controlPts, radii, radialSegs = 12, tubularSegs = 24, widthScale = 1.0, capStart = true, capEnd = true) {
+      const curve = new THREE.CatmullRomCurve3(controlPts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      const frames = curve.computeFrenetFrames(tubularSegs, false);
+
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      const sampleRadius = (t) => {
+        const scaled = t * (radii.length - 1);
+        const i0 = Math.floor(scaled);
+        const i1 = Math.min(radii.length - 1, i0 + 1);
+        const f = scaled - i0;
+        // Smoothstep interpolation between radius keys
+        const sf = f * f * (3 - 2 * f);
+        return lerp(radii[i0], radii[i1], sf);
+      };
+
+      const sampleScaleX = (t) => {
+        if (typeof widthScale === 'number') return widthScale;
+        const scaled = t * (widthScale.length - 1);
+        const i0 = Math.floor(scaled);
+        const i1 = Math.min(widthScale.length - 1, i0 + 1);
+        const f = scaled - i0;
+        return lerp(widthScale[i0], widthScale[i1], f * f * (3 - 2 * f));
+      };
+
+      // Parallel Transport (Rotation-Minimizing Bishop Frame) — zero sudden twists or ankle pinches!
+      const tangents = [];
+      for (let i = 0; i <= tubularSegs; i++) {
+        tangents.push(curve.getTangentAt(i / tubularSegs).normalize());
+      }
+
+      const initRef = Math.abs(tangents[0].y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+      let side = new THREE.Vector3().crossVectors(initRef, tangents[0]).normalize();
+      let localUp = new THREE.Vector3().crossVectors(tangents[0], side).normalize();
+      const rotQ = new THREE.Quaternion();
+
+      for (let i = 0; i <= tubularSegs; i++) {
+        const t = i / tubularSegs;
+        const center = curve.getPointAt(t);
+        const tangent = tangents[i];
+
+        if (i > 0) {
+          rotQ.setFromUnitVectors(tangents[i - 1], tangent);
+          side.applyQuaternion(rotQ).normalize();
+          localUp.crossVectors(tangent, side).normalize();
+          side.crossVectors(localUp, tangent).normalize();
+        }
+
+        const r = sampleRadius(t);
+        const wx = sampleScaleX(t);
+
+        for (let j = 0; j <= radialSegs; j++) {
+          const vAngle = (j / radialSegs) * Math.PI * 2;
+          const cx = Math.cos(vAngle) * r * wx;
+          const cy = Math.sin(vAngle) * r;
+
+          const px = center.x + side.x * cx + localUp.x * cy;
+          const py = center.y + side.y * cx + localUp.y * cy;
+          const pz = center.z + side.z * cx + localUp.z * cy;
+
+          positions.push(px, py, pz);
+          uvs.push(j / radialSegs, t * 2.5);
+        }
+      }
+
+      const ringStride = radialSegs + 1;
+      for (let i = 0; i < tubularSegs; i++) {
+        for (let j = 0; j < radialSegs; j++) {
+          const a = i * ringStride + j;
+          const b = (i + 1) * ringStride + j;
+          const c = (i + 1) * ringStride + (j + 1);
+          const d = i * ringStride + (j + 1);
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+
+      if (capStart) {
+        const startCenter = curve.getPointAt(0);
+        const centerIdx = positions.length / 3;
+        positions.push(startCenter.x, startCenter.y, startCenter.z);
+        uvs.push(0.5, 0);
+        for (let j = 0; j < radialSegs; j++) {
+          indices.push(centerIdx, j + 1, j);
+        }
+      }
+
+      if (capEnd) {
+        const endCenter = curve.getPointAt(1);
+        const centerIdx = positions.length / 3;
+        positions.push(endCenter.x, endCenter.y, endCenter.z);
+        uvs.push(0.5, 1);
+        const lastRing = tubularSegs * ringStride;
+        for (let j = 0; j < radialSegs; j++) {
+          indices.push(centerIdx, lastRing + j, lastRing + j + 1);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // =========================================================================
+    // 5. WEB AUDIO PROCEDURAL STORM SOUNDSCAPE (WIND + RAIN + DISTANT THUNDER)
+    // =========================================================================
+    class StormAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.windFilter = null;
+        this.windGain = null;
+        this.rainGain = null;
+        this.enabled = false;
+        this.initialized = false;
+        this.noiseBuffer = null;
+      }
+
+      init() {
+        if (this.initialized) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0001;
+        this.masterGain.connect(this.ctx.destination);
+
+        // Create 4-second looping pink/brown-ish noise buffer
+        const sampleRate = this.ctx.sampleRate;
+        const len = sampleRate * 4;
+        const buffer = this.ctx.createBuffer(2, len, sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buffer.getChannelData(ch);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < len; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+            b6 = white * 0.115926;
+          }
+        }
+        this.noiseBuffer = buffer;
+
+        // Layer 1: Low howling storm wind
+        const windSrc = this.ctx.createBufferSource();
+        windSrc.buffer = buffer;
+        windSrc.loop = true;
+
+        this.windFilter = this.ctx.createBiquadFilter();
+        this.windFilter.type = 'bandpass';
+        this.windFilter.frequency.value = 210;
+        this.windFilter.Q.value = 1.6;
+
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.value = 0.42;
+
+        windSrc.connect(this.windFilter);
+        this.windFilter.connect(this.windGain);
+        this.windGain.connect(this.masterGain);
+        windSrc.start();
+
+        // Layer 2: Pouring wasteland rain texture
+        const rainSrc = this.ctx.createBufferSource();
+        rainSrc.buffer = buffer;
+        rainSrc.loop = true;
+
+        const rainHP = this.ctx.createBiquadFilter();
+        rainHP.type = 'highpass';
+        rainHP.frequency.value = 820;
+
+        const rainLP = this.ctx.createBiquadFilter();
+        rainLP.type = 'lowpass';
+        rainLP.frequency.value = 3900;
+
+        this.rainGain = this.ctx.createGain();
+        this.rainGain.gain.value = 0.24;
+
+        rainSrc.connect(rainHP);
+        rainHP.connect(rainLP);
+        rainLP.connect(this.rainGain);
+        this.rainGain.connect(this.masterGain);
+        rainSrc.start();
+
+        this.initialized = true;
+      }
+
+      toggle() {
+        if (!this.initialized) this.init();
+        if (!this.ctx) return false;
+
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.enabled = !this.enabled;
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now);
+        this.masterGain.gain.exponentialRampToValueAtTime(this.enabled ? 0.65 : 0.0001, now + 0.55);
+        return this.enabled;
+      }
+
+      updateWind(gustFactor) {
+        if (!this.initialized || !this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.windFilter.frequency.setTargetAtTime(160 + gustFactor * 220, now, 0.25);
+        this.windGain.gain.setTargetAtTime(0.32 + gustFactor * 0.28, now, 0.25);
+      }
+
+      triggerDistantThunder(intensity = 0.8) {
+        if (!this.initialized || !this.enabled || !this.ctx || !this.noiseBuffer) return;
+        // Slight acoustic propagation delay (0.35s - 0.75s) for restrained distant realism
+        const delay = 0.35 + Math.random() * 0.4;
+        const startTime = this.ctx.currentTime + delay;
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        src.loop = true;
+
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(115 + intensity * 55, startTime);
+        lp.frequency.exponentialRampToValueAtTime(42, startTime + 3.0);
+
+        const g = this.ctx.createGain();
+        const peak = 0.38 * intensity;
+        g.gain.setValueAtTime(0.0001, startTime);
+        g.gain.linearRampToValueAtTime(peak, startTime + 0.22);
+        g.gain.exponentialRampToValueAtTime(peak * 0.42, startTime + 0.95);
+        g.gain.linearRampToValueAtTime(peak * 0.58, startTime + 1.35);
+        g.gain.exponentialRampToValueAtTime(0.0001, startTime + 3.2);
+
+        src.connect(lp);
+        lp.connect(g);
+        g.connect(this.masterGain);
+
+        src.start(startTime);
+        src.stop(startTime + 3.3);
+      }
+    }
+
+    // =========================================================================
+    // 6. MAIN 3D SCENE INITIALIZATION
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const audioEngine = new StormAudioEngine();
+
+    let renderer, scene, camera, controls;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance',
+        alpha: false
+      });
+    } catch (err) {
+      document.getElementById('loader').classList.add('hidden');
+      document.getElementById('error-banner').style.display = 'flex';
+      document.getElementById('error-msg').textContent = '当前浏览器无法初始化 WebGL 渲染上下文：' + err.message;
+      throw err;
+    }
+
+    const isMobile = window.innerWidth <= 680 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x091015);
+    scene.fog = new THREE.FogExp2(0x0b1319, 0.0175);
+
+    camera = new THREE.PerspectiveCamera(
+      isMobile ? 54 : 44,
+      window.innerWidth / window.innerHeight,
+      0.15,
+      260
+    );
+
+    controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.enablePan = false;
+    controls.minDistance = 4.2;
+    controls.maxDistance = 38.0;
+    controls.minPolarAngle = 0.22;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.rotateSpeed = 0.72;
+    controls.zoomSpeed = 0.85;
+
+    // Camera Presets (tuned for both desktop & mobile portrait framing)
+    function getCameraPresets() {
+      const portrait = window.innerHeight > window.innerWidth;
+      return {
+        panorama: {
+          pos: portrait ? new THREE.Vector3(3.4, 4.4, 18.8) : new THREE.Vector3(7.6, 4.1, 15.8),
+          target: portrait ? new THREE.Vector3(-0.3, 1.15, 1.5) : new THREE.Vector3(-0.4, 3.0, -2.5)
+        },
+        beast: {
+          pos: portrait ? new THREE.Vector3(4.6, 3.5, 9.6) : new THREE.Vector3(3.9, 3.35, 8.2),
+          target: new THREE.Vector3(0.3, 3.25, 3.3)
+        },
+        volcano: {
+          pos: portrait ? new THREE.Vector3(3.2, 5.4, 13.0) : new THREE.Vector3(3.2, 5.2, 9.8),
+          target: portrait ? new THREE.Vector3(-3.2, 9.8, -15.0) : new THREE.Vector3(-3.2, 10.2, -16.0)
+        }
+      };
+    }
+
+    let activePreset = 'panorama';
+    let camTransition = {
+      active: false,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3(),
+      progress: 0,
+      duration: 1.35
+    };
+
+    const initPresets = getCameraPresets();
+    camera.position.copy(initPresets.panorama.pos);
+    controls.target.copy(initPresets.panorama.target);
+    controls.update();
+
+    // Stop auto camera lerp immediately when user manually drags/zooms
+    controls.addEventListener('start', () => {
+      camTransition.active = false;
+    });
+
+    function moveToPreset(name) {
+      const presets = getCameraPresets();
+      const p = presets[name];
+      if (!p) return;
+      activePreset = name;
+      camTransition.startPos.copy(camera.position);
+      camTransition.endPos.copy(p.pos);
+      camTransition.startTarget.copy(controls.target);
+      camTransition.endTarget.copy(p.target);
+      camTransition.progress = 0;
+      camTransition.active = true;
+
+      document.querySelectorAll('[data-cam]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cam === name);
+      });
+    }
+
+    // =========================================================================
+    // 7. ATMOSPHERE STATE & LIGHTING (ANTI-PITCH-BLACK RIM + STORM/DAWN)
+    // =========================================================================
+    let targetDawn = 0.0; // 0 = Stormy Night, 1 = Dawn Fury
+    let currentDawn = 0.0;
+
+    // 1) Hemisphere light for anti-pitch-black shadow lift
+    const hemiLight = new THREE.HemisphereLight(0x3c586b, 0x1b1918, 0.72);
+    scene.add(hemiLight);
+
+    // 2) Key directional light (cold moonlight in storm -> rust-gold dawn sun)
+    const keyLight = new THREE.DirectionalLight(0x7ca2ba, 0.95);
+    keyLight.position.set(14, 18, 12);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 55;
+    keyLight.shadow.camera.left = -16;
+    keyLight.shadow.camera.right = 16;
+    keyLight.shadow.camera.top = 16;
+    keyLight.shadow.camera.bottom = -12;
+    keyLight.shadow.bias = -0.0006;
+    scene.add(keyLight);
+
+    // 3) Dedicated Anti-Pitch-Black Back/Rim Light carving the beast & rock outcrop
+    const rimLight = new THREE.DirectionalLight(0x7fb4d4, 1.45);
+    rimLight.position.set(-12, 10, -20);
+    scene.add(rimLight);
+
+    // 4) Subtle camera-side moonlight/dawn fill so beast's charcoal fur musculature stays rich & readable
+    const beastFillLight = new THREE.PointLight(0x7ca0b8, 2.2, 22, 1.45);
+    beastFillLight.position.set(3.2, 4.6, 7.8);
+    scene.add(beastFillLight);
+
+    // 5) Volcanic Caldera Magma Glow Point Light
+    const calderaLight = new THREE.PointLight(0xff3814, 28, 68, 1.45);
+    calderaLight.position.set(-6.5, 22.8, -50.5);
+    scene.add(calderaLight);
+
+    // 6) Restrained Lightning Flash Directional Light
+    const lightningLight = new THREE.DirectionalLight(0xc2e2ff, 0.0);
+    lightningLight.position.set(-16, 26, -34);
+    scene.add(lightningLight);
+
+    // =========================================================================
+    // 8. PROCEDURAL SHADER SKY DOME (STORM CLOUDS + DAWN FURY RIFT)
+    // =========================================================================
+    const skyUniforms = {
+      uTime: { value: 0 },
+      uDawn: { value: 0 },
+      uLightning: { value: 0 }
+    };
+
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: `
+        varying vec3 vWorldDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldDir = normalize(position);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vWorldDir;
+        uniform float uTime;
+        uniform float uDawn;
+        uniform float uLightning;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = rot * p * 2.05;
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec3 dir = normalize(vWorldDir);
+          float h = clamp(dir.y, -0.1, 1.0);
+
+          // Stormy Night palette (deep cold cyan-indigo-charcoal)
+          vec3 stormZenith = vec3(0.024, 0.042, 0.062);
+          vec3 stormMid    = vec3(0.055, 0.095, 0.125);
+          vec3 stormHoriz  = vec3(0.088, 0.130, 0.155);
+
+          // Dawn Fury palette (torn storm clouds + fierce rust-red / dark-gold horizon)
+          vec3 dawnZenith  = vec3(0.065, 0.045, 0.058);
+          vec3 dawnMid     = vec3(0.240, 0.092, 0.068);
+          vec3 dawnHoriz   = vec3(0.620, 0.245, 0.105);
+
+          vec3 zenith = mix(stormZenith, dawnZenith, uDawn);
+          vec3 midCol = mix(stormMid, dawnMid, uDawn);
+          vec3 horiz  = mix(stormHoriz, dawnHoriz, uDawn);
+
+          vec3 sky = mix(horiz, midCol, smoothstep(-0.02, 0.28, h));
+          sky = mix(sky, zenith, smoothstep(0.22, 0.78, h));
+
+          // Swirling wind-driven cloud layer
+          vec2 cloudUV = dir.xz / (max(dir.y, 0.06) + 0.18);
+          cloudUV.x -= uTime * 0.048;
+          cloudUV.y += uTime * 0.014;
+          float c1 = fbm(cloudUV * 1.45);
+          float c2 = fbm(cloudUV * 3.1 - vec2(uTime * 0.06, 0.0));
+          float cloudDensity = smoothstep(0.32, 0.78, c1 * 0.72 + c2 * 0.35);
+
+          // Torn dawn fire rift behind the volcano (-z direction, slightly left)
+          vec3 sunDir = normalize(vec3(-0.18, 0.17, -0.97));
+          float sunAlign = max(0.0, dot(dir, sunDir));
+          float aboveHorizon = smoothstep(-0.01, 0.09, dir.y);
+          float riftMask = pow(sunAlign, 4.2) * (1.0 - cloudDensity * 0.68) * aboveHorizon;
+          float broadBacklight = pow(sunAlign, 1.8) * smoothstep(0.55, 0.04, h) * aboveHorizon;
+
+          // Volcanic caldera crimson reflection on low clouds behind summit
+          vec3 volcDir = normalize(vec3(-0.12, 0.26, -0.95));
+          float volcGlow = pow(max(0.0, dot(dir, volcDir)), 14.0) * (0.45 + cloudDensity * 0.7) * aboveHorizon;
+          sky += vec3(0.46, 0.085, 0.035) * volcGlow * (0.65 + 0.35 * sin(uTime * 1.8));
+
+          // Apply storm clouds darkening & dawn rim fire
+          vec3 cloudDark = mix(vec3(0.025, 0.040, 0.055), vec3(0.095, 0.048, 0.048), uDawn);
+          vec3 cloudEdge = mix(vec3(0.11, 0.17, 0.21), vec3(0.86, 0.38, 0.15), uDawn);
+          float rimBand = smoothstep(0.30, 0.52, c1) * (1.0 - smoothstep(0.52, 0.78, c1));
+
+          sky = mix(sky, cloudDark, cloudDensity * 0.72 * smoothstep(0.02, 0.22, h));
+          sky += cloudEdge * rimBand * (0.20 + uDawn * 0.55 * (0.35 + broadBacklight)) * aboveHorizon;
+
+          // Fierce rust-red & dark-gold dawn tear
+          sky += vec3(0.95, 0.44, 0.14) * riftMask * uDawn * 0.95;
+          sky += vec3(0.55, 0.16, 0.06) * broadBacklight * uDawn * 0.45;
+
+          // Blend smoothly into dark horizon fog below eye level to prevent bright horizon slivers
+          vec3 groundFogCol = mix(vec3(0.043, 0.078, 0.102), vec3(0.155, 0.078, 0.062), uDawn);
+          sky = mix(groundFogCol, sky, smoothstep(-0.03, 0.08, dir.y));
+
+          // Restrained lightning cloud illumination behind the volcano
+          float boltGlow = pow(max(0.0, dot(dir, normalize(vec3(-0.22, 0.34, -0.91)))), 3.2);
+          vec3 flashCol = mix(vec3(0.42, 0.64, 0.82), vec3(0.85, 0.66, 0.50), uDawn);
+          sky += flashCol * uLightning * (0.22 + boltGlow * 0.85) * (0.45 + cloudDensity * 0.55);
+
+          gl_FragColor = vec4(sky, 1.0);
+        }
+      `
+    });
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(165, 32, 20), skyMat);
+    scene.add(skyDome);
+
+    // =========================================================================
+    // 9. VOLCANIC WASTELAND TERRAIN (SMOOTH FBM + PROCEDURAL PBR)
+    // =========================================================================
+    const terrainTex = createTerrainTextures();
+    const terrainSize = 220;
+    const terrainSegs = isMobile ? 96 : 124;
+    const terrainGeo = new THREE.PlaneGeometry(terrainSize, terrainSize, terrainSegs, terrainSegs);
+    terrainGeo.rotateX(-Math.PI / 2);
+
+    const posAttr = terrainGeo.attributes.position;
+    const colors = new Float32Array(posAttr.count * 3);
+    const tmpCol = new THREE.Color();
+
+    for (let i = 0; i < posAttr.count; i++) {
+      const x = posAttr.getX(i);
+      const z = posAttr.getZ(i);
+      const y = getTerrainHeight(x, z);
+      posAttr.setY(i, y);
+
+      // Subtle dark cyan-brown / damp volcanic ash vertex tinting
+      const n = fbm2D(x * 0.08 + 7.1, z * 0.08 - 3.4, 3);
+      const lowWet = clamp((-y + 0.6) * 0.35, 0, 1);
+      tmpCol.setRGB(
+        clamp(0.42 + n * 0.10 - lowWet * 0.10, 0.22, 0.62),
+        clamp(0.45 + n * 0.09 - lowWet * 0.06, 0.25, 0.64),
+        clamp(0.46 + n * 0.08 - lowWet * 0.02, 0.28, 0.65)
+      );
+      colors[i * 3] = tmpCol.r;
+      colors[i * 3 + 1] = tmpCol.g;
+      colors[i * 3 + 2] = tmpCol.b;
+    }
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
+
+    const terrainMat = new THREE.MeshStandardMaterial({
+      map: terrainTex.map,
+      bumpMap: terrainTex.bumpMap,
+      bumpScale: 0.18,
+      roughnessMap: terrainTex.roughnessMap,
+      roughness: 0.92,
+      metalness: 0.06,
+      vertexColors: true
+    });
+
+    const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+    terrainMesh.receiveShadow = true;
+    scene.add(terrainMesh);
+
+    // =========================================================================
+    // 10. JAVANESE VOLCANO SILHOUETTE + SMOLDERING CALDERA GLOW
+    // =========================================================================
+    const basaltTex = createBasaltTextures();
+
+    function buildVolcano(cx, cz, baseR, topR, height, seedOffset, hasMagma = true) {
+      const group = new THREE.Group();
+      const radialSegs = 64;
+      const heightSegs = 32;
+      const positions = [];
+      const uvs = [];
+      const vColors = [];
+      const indices = [];
+
+      for (let iy = 0; iy <= heightSegs; iy++) {
+        const t = iy / heightSegs; // 0 = base, 1 = rim, slightly dipping inside crater on last rings
+        const isCraterInner = iy === heightSegs;
+        const tProfile = isCraterInner ? 0.93 : t;
+        const rBaseCurve = topR + (baseR - topR) * Math.pow(1 - tProfile, 1.62);
+
+        for (let ix = 0; ix <= radialSegs; ix++) {
+          const u = ix / radialSegs;
+          const angle = u * Math.PI * 2;
+          const ca = Math.cos(angle);
+          const sa = Math.sin(angle);
+
+          // Eroded Javanese lahar gullies radiating down the flanks
+          const gully = fbm2D(ca * 3.4 + seedOffset, sa * 3.4 - seedOffset, 4);
+          const fineRidge = Math.sin(angle * 13.0 + gully * 4.0) * 0.5 + 0.5;
+          const rimJagged = fbm2D(ca * 2.2 + 8.3 + seedOffset, sa * 2.2 - 4.1, 3);
+
+          let r = rBaseCurve + gully * (2.4 + (1 - tProfile) * 3.8) + fineRidge * (1.0 - tProfile * 0.5) * 1.1;
+          let y = tProfile * height + rimJagged * (tProfile * 2.6);
+
+          // Asymmetric breached caldera rim for authentic Merapi/Bromo drama
+          const breach = Math.exp(-Math.pow(angle - 1.35, 2) / 0.35) * 2.4 * Math.pow(tProfile, 2.0);
+          y -= breach;
+
+          if (isCraterInner) {
+            r = topR * 0.42;
+            y = height * 0.85;
+          }
+
+          positions.push(ca * r, y, sa * r);
+          uvs.push(u * 6, t * 4);
+
+          // Dark brooding volcanic rock transitioning to subtle charred ash & faint ember rim near summit
+          const rimHeat = hasMagma ? clamp((t - 0.86) / 0.14, 0, 1) : 0;
+          const cr = lerp(0.11, 0.24, t) + rimHeat * 0.18;
+          const cg = lerp(0.13, 0.16, t) + rimHeat * 0.03;
+          const cb = lerp(0.15, 0.17, t);
+          vColors.push(cr, cg, cb);
+        }
+      }
+
+      const stride = radialSegs + 1;
+      for (let iy = 0; iy < heightSegs; iy++) {
+        for (let ix = 0; ix < radialSegs; ix++) {
+          const a = iy * stride + ix;
+          const b = (iy + 1) * stride + ix;
+          const c = (iy + 1) * stride + (ix + 1);
+          const d = iy * stride + (ix + 1);
+          indices.push(a, d, b);
+          indices.push(b, d, c);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(vColors, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const mat = new THREE.MeshStandardMaterial({
+        map: basaltTex.map,
+        bumpMap: basaltTex.bumpMap,
+        bumpScale: 0.35,
+        roughness: 0.94,
+        metalness: 0.05,
+        vertexColors: true
+      });
+      const cone = new THREE.Mesh(geo, mat);
+      group.add(cone);
+
+      let magmaMat = null;
+      let plumeGroup = null;
+      if (hasMagma) {
+        // Smoldering molten lava crust inside the caldera
+        const magmaGeo = new THREE.CircleGeometry(topR * 0.96, 28);
+        magmaGeo.rotateX(-Math.PI / 2);
+        magmaMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 },
+            uDawn: { value: 0 }
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            varying vec2 vUv;
+            uniform float uTime;
+            uniform float uDawn;
+            void main() {
+              vec2 p = (vUv - 0.5) * 2.0;
+              float dist = length(p);
+              float wave = sin(p.x * 6.0 + uTime * 1.1) * cos(p.y * 6.0 - uTime * 0.9);
+              float pulse = 0.72 + 0.28 * sin(uTime * 1.7 + wave * 2.0);
+              float core = smoothstep(1.0, 0.12, dist);
+              vec3 darkRed = vec3(0.52, 0.06, 0.02);
+              vec3 brightLava = vec3(1.15, 0.34, 0.07);
+              vec3 col = mix(darkRed, brightLava, core * pulse * (0.75 + uDawn * 0.35));
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `
+        });
+        const magmaMesh = new THREE.Mesh(magmaGeo, magmaMat);
+        magmaMesh.position.y = height * 0.89;
+        group.add(magmaMesh);
+
+        // Rising illuminated volcanic crater haze/smoke plumes
+        plumeGroup = new THREE.Group();
+        const glowTex = createGlowSpriteTexture('rgba(215, 58, 22, 0.55)', 'rgba(110, 24, 14, 0.22)');
+        for (let i = 0; i < 6; i++) {
+          const sMat = new THREE.SpriteMaterial({
+            map: glowTex,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            opacity: 0.38
+          });
+          const sp = new THREE.Sprite(sMat);
+          const sc = 7.5 + i * 3.4;
+          sp.scale.set(sc * 1.45, sc * 0.95, 1);
+          sp.userData = {
+            phase: i / 6,
+            baseScale: sc
+          };
+          plumeGroup.add(sp);
+        }
+        plumeGroup.position.set(0, height * 0.92, 0);
+        group.add(plumeGroup);
+      }
+
+      group.position.set(cx, -5.2, cz);
+      scene.add(group);
+      return { group, magmaMat, plumeGroup };
+    }
+
+    const mainVolcano = buildVolcano(-7.0, -58.0, 50.0, 4.6, 29.0, 1.2, true);
+    // Flanking lower volcanic ridges left & right to seal the Javanese mountain horizon naturally
+    buildVolcano(31.0, -64.0, 44.0, 3.2, 19.5, 5.7, false);
+    buildVolcano(-46.0, -68.0, 42.0, 3.0, 17.5, 9.4, false);
+
+    // =========================================================================
+    // 11. CENTRAL-FRONT JAGGED BASALT OUTCROP & SCATTERED BOULDERS
+    // =========================================================================
+    function createBasaltRock(radiusX, radiusY, radiusZ, seed, detail = 3) {
+      const geo = new THREE.IcosahedronGeometry(1, detail);
+      const pos = geo.attributes.position;
+      const v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        // Sculpted jagged angular cliff facets
+        const n1 = fbm2D(v.x * 1.7 + seed, v.z * 1.7 - seed * 0.7, 3);
+        const n2 = fbm2D(v.y * 2.4 - seed, (v.x + v.z) * 1.9, 2);
+        let sx = v.x * radiusX * (1 + n1 * 0.26);
+        let sy = v.y * radiusY * (1 + n2 * 0.20);
+        let sz = v.z * radiusZ * (1 + n1 * 0.24);
+
+        // Flatten upper plateau slightly so the beast's paws grip naturally
+        if (sy > radiusY * 0.56) {
+          sy = radiusY * 0.56 + (sy - radiusY * 0.56) * 0.34;
+        }
+        // Taper upward slightly like an erupting volcanic crag
+        const heightNorm = clamp((v.y + 1) * 0.5, 0, 1);
+        const taper = lerp(1.18, 0.76, heightNorm);
+        pos.setXYZ(i, sx * taper, sy, sz * taper);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const rockMat = new THREE.MeshStandardMaterial({
+      map: basaltTex.map,
+      bumpMap: basaltTex.bumpMap,
+      bumpScale: 0.14,
+      roughnessMap: basaltTex.roughnessMap,
+      roughness: 0.84,
+      metalness: 0.08,
+      color: 0x868c90
+    });
+
+    const outcropGroup = new THREE.Group();
+    const baseTerrainY = getTerrainHeight(ROCK_CENTER.x, ROCK_CENTER.y);
+    outcropGroup.position.set(ROCK_CENTER.x, baseTerrainY, ROCK_CENTER.y);
+
+    // Main heroic basalt crag (broad grounded summit supporting all four paws firmly)
+    const mainCrag = new THREE.Mesh(createBasaltRock(3.15, 2.05, 2.35, 1.4, 3), rockMat);
+    mainCrag.position.set(0.15, 0.78, 0);
+    mainCrag.rotation.set(0.03, 0.20, -0.04);
+    mainCrag.castShadow = true;
+    mainCrag.receiveShadow = true;
+    outcropGroup.add(mainCrag);
+
+    // Protruding front cliff prow (solid basalt shelf right under beast's elevated forepaw)
+    const prowCrag = new THREE.Mesh(createBasaltRock(1.65, 1.42, 1.45, 4.2, 2), rockMat);
+    prowCrag.position.set(-1.18, 1.08, 0.16);
+    prowCrag.rotation.set(-0.04, 0.35, 0.12);
+    prowCrag.castShadow = true;
+    prowCrag.receiveShadow = true;
+    outcropGroup.add(prowCrag);
+
+    // Secondary jagged flanking ledges (grounding rear paws securely)
+    const sideCrag1 = new THREE.Mesh(createBasaltRock(1.95, 1.38, 1.55, 7.8, 2), rockMat);
+    sideCrag1.position.set(1.55, 0.62, -0.25);
+    sideCrag1.rotation.set(0.06, -0.28, -0.14);
+    sideCrag1.castShadow = true;
+    sideCrag1.receiveShadow = true;
+    outcropGroup.add(sideCrag1);
+
+    const sideCrag2 = new THREE.Mesh(createBasaltRock(1.15, 0.72, 1.05, 11.3, 2), rockMat);
+    sideCrag2.position.set(-0.4, 0.12, 1.55);
+    sideCrag2.rotation.set(0.18, 0.7, 0.08);
+    sideCrag2.castShadow = true;
+    sideCrag2.receiveShadow = true;
+    outcropGroup.add(sideCrag2);
+
+    scene.add(outcropGroup);
+
+    // Scatter smaller volcanic basalt boulders across the wasteland
+    const boulderGeo = createBasaltRock(1, 0.68, 0.9, 19.4, 1);
+    const boulderCount = 26;
+    const boulderInst = new THREE.InstancedMesh(boulderGeo, rockMat, boulderCount);
+    boulderInst.receiveShadow = true;
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < boulderCount; i++) {
+      const ang = hash2(i, 2.3) * Math.PI * 2;
+      const dist = 5.5 + hash2(i, 8.1) * 28.0;
+      const bx = ROCK_CENTER.x + Math.cos(ang) * dist;
+      const bz = ROCK_CENTER.y + Math.sin(ang) * dist - 4.0;
+      const by = getTerrainHeight(bx, bz);
+      const sc = 0.28 + hash2(i, 4.9) * 0.92;
+      dummy.position.set(bx, by + sc * 0.18, bz);
+      dummy.rotation.set(hash2(i, 1.2) * 0.4, hash2(i, 5.1) * Math.PI * 2, hash2(i, 6.8) * 0.4);
+      dummy.scale.set(sc * (0.9 + hash2(i, 3.1) * 0.6), sc * (0.65 + hash2(i, 7.2) * 0.5), sc);
+      dummy.updateMatrix();
+      boulderInst.setMatrixAt(i, dummy.matrix);
+    }
+    boulderInst.instanceMatrix.needsUpdate = true;
+    scene.add(boulderInst);
+
+    // =========================================================================
+    // 12. SCULPTED WILD BEAST ("BINATANG JALANG") ON HIGH BASALT OUTCROP
+    //     Organic muscular lofted anatomy + matte charcoal/umber fur (roughness 0.90)
+    //     + Anti-pitch-black Fresnel rim sheen
+    // =========================================================================
+    const furTex = createFurTextures();
+    const beastRimUniforms = {
+      uRimColor: { value: new THREE.Color(0x6ea6c4) },
+      uRimPower: { value: 3.1 },
+      uRimStrength: { value: 0.48 }
+    };
+
+    const beastMat = new THREE.MeshStandardMaterial({
+      map: furTex.map,
+      bumpMap: furTex.bumpMap,
+      bumpScale: 0.058,
+      roughnessMap: furTex.roughnessMap,
+      roughness: 0.90,
+      metalness: 0.04,
+      color: 0xb2a69e
+    });
+
+    // Inject subtle Fresnel silhouette rim glow so dark fur never crushes to pure black
+    beastMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uRimColor = beastRimUniforms.uRimColor;
+      shader.uniforms.uRimPower = beastRimUniforms.uRimPower;
+      shader.uniforms.uRimStrength = beastRimUniforms.uRimStrength;
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <common>',
+        `#include <common>
+         uniform vec3 uRimColor;
+         uniform float uRimPower;
+         uniform float uRimStrength;`
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        `float rimNdotV = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
+         float rimTerm = pow(1.0 - rimNdotV, uRimPower) * uRimStrength;
+         gl_FragColor.rgb += uRimColor * rimTerm;
+         #include <dithering_fragment>`
+      );
+    };
+
+    const clawMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1716,
+      roughness: 0.55,
+      metalness: 0.12
+    });
+
+    const eyeMat = new THREE.MeshBasicMaterial({
+      color: 0xe66838
+    });
+
+    function buildWildBeast() {
+      const root = new THREE.Group();
+      const bodyPivot = new THREE.Group(); // animated for subtle defiant breathing
+      root.add(bodyPivot);
+
+      // Beast faces -X (into the oncoming storm wind!), raised slightly at the front prow
+      // 1) Muscular Torso & Arched Predatory Spine (from pelvis +x to broad shoulders -x)
+      const torsoGeo = createLoftedGeometry(
+        [
+          [1.05, 0.92, 0.0],   // Pelvis / rump
+          [0.52, 1.08, 0.0],   // Taut narrow loin / waist
+          [-0.08, 1.24, 0.0],  // Deep muscular ribcage
+          [-0.66, 1.44, 0.0],  // Broad powerful shoulders / chest
+          [-0.96, 1.54, 0.0]   // Base of neck
+        ],
+        [0.24, 0.29, 0.40, 0.44, 0.30],
+        16, 26,
+        [0.82, 0.72, 0.76, 0.84, 0.82]
+      );
+      const torsoMesh = new THREE.Mesh(torsoGeo, beastMat);
+      torsoMesh.castShadow = true;
+      torsoMesh.receiveShadow = true;
+      bodyPivot.add(torsoMesh);
+
+      // Chest/sternum muscular thrust keel
+      const chestGeo = createLoftedGeometry(
+        [
+          [-0.20, 1.02, 0.0],
+          [-0.68, 1.15, 0.0],
+          [-1.02, 1.38, 0.0]
+        ],
+        [0.19, 0.30, 0.16],
+        12, 14, 0.82
+      );
+      const chestMesh = new THREE.Mesh(chestGeo, beastMat);
+      chestMesh.castShadow = true;
+      bodyPivot.add(chestMesh);
+
+      // 2) Defiant Raised Neck & Head Pivot
+      const headPivot = new THREE.Group();
+      headPivot.position.set(-0.82, 1.48, 0.0);
+      bodyPivot.add(headPivot);
+
+      // Powerful taut neck straining upward into the gale
+      const neckGeo = createLoftedGeometry(
+        [
+          [0.08, -0.04, 0.0],
+          [-0.18, 0.22, 0.0],
+          [-0.44, 0.50, 0.0],
+          [-0.62, 0.68, 0.0]
+        ],
+        [0.31, 0.28, 0.23, 0.19],
+        14, 16, 0.82
+      );
+      const neckMesh = new THREE.Mesh(neckGeo, beastMat);
+      neckMesh.castShadow = true;
+      headPivot.add(neckMesh);
+
+      // Sculpted Cranium + Tapered Fierce Muzzle (tilted upward in howling defiance)
+      const headGeo = createLoftedGeometry(
+        [
+          [-0.44, 0.65, 0.0],  // Occiput / back of skull
+          [-0.64, 0.76, 0.0],  // Broad brow / cheek arch
+          [-0.86, 0.80, 0.0],  // Bridge of nose
+          [-1.08, 0.81, 0.0],  // Tapered snout
+          [-1.16, 0.79, 0.0]   // Nose tip
+        ],
+        [0.17, 0.22, 0.155, 0.105, 0.055],
+        14, 18,
+        [0.86, 0.94, 0.78, 0.74, 0.70]
+      );
+      const headMesh = new THREE.Mesh(headGeo, beastMat);
+      headMesh.castShadow = true;
+      headPivot.add(headMesh);
+
+      // Snarling slightly parted lower jaw
+      const jawGeo = createLoftedGeometry(
+        [
+          [-0.62, 0.62, 0.0],
+          [-0.85, 0.61, 0.0],
+          [-1.06, 0.66, 0.0]
+        ],
+        [0.12, 0.095, 0.055],
+        10, 10, 0.78
+      );
+      const jawMesh = new THREE.Mesh(jawGeo, beastMat);
+      headPivot.add(jawMesh);
+
+      // Swept-back pointed alert ears flattened slightly against storm wind
+      const earGeo = createLoftedGeometry(
+        [
+          [0, 0, 0],
+          [0.09, 0.12, 0.02],
+          [0.21, 0.21, 0.04]
+        ],
+        [0.068, 0.048, 0.012],
+        8, 8, 0.55
+      );
+      for (const side of [-1, 1]) {
+        const ear = new THREE.Mesh(earGeo, beastMat);
+        ear.position.set(-0.56, 0.88, side * 0.13);
+        ear.rotation.set(side * 0.22, side * -0.18, -0.15);
+        ear.castShadow = true;
+        headPivot.add(ear);
+
+        // Deeply inset glinting fierce eyes
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eyeMat);
+        eye.position.set(-0.80, 0.84, side * 0.122);
+        headPivot.add(eye);
+      }
+
+      // 3) Four Articulated Muscular Legs + Claws seamlessly blended into torso & planted solidly on rock
+      function addLeg(pts, radii, pawPos, pawRotY = 0) {
+        const legGeo = createLoftedGeometry(pts, radii, 14, 24, 0.88, false, true);
+        const legMesh = new THREE.Mesh(legGeo, beastMat);
+        legMesh.castShadow = true;
+        legMesh.receiveShadow = true;
+        root.add(legMesh);
+
+        // Sculpted paw + 3 gripping claws anchored solidly into rock surface
+        const pawGroup = new THREE.Group();
+        pawGroup.position.set(pawPos[0], pawPos[1], pawPos[2]);
+        pawGroup.rotation.y = pawRotY;
+        const pawGeo = new THREE.SphereGeometry(0.118, 12, 10);
+        pawGeo.scale(1.38, 0.64, 0.98);
+        const pawMesh = new THREE.Mesh(pawGeo, beastMat);
+        pawGroup.add(pawMesh);
+
+        for (let c = -1; c <= 1; c++) {
+          const claw = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.09, 5), clawMat);
+          claw.position.set(-0.145, -0.025, c * 0.045);
+          claw.rotation.z = Math.PI * 0.62;
+          pawGroup.add(claw);
+        }
+        root.add(pawGroup);
+      }
+
+      // Front-Left Leg (tapered deep inside ribcage/shoulder with zero seam cap, planted on high rock prow)
+      addLeg(
+        [
+          [-0.46, 1.38, 0.04],  // Deep inside torso core
+          [-0.66, 1.24, 0.21],  // Smooth deltoid emergence
+          [-0.90, 0.86, 0.25],  // Muscular upper arm
+          [-1.12, 0.50, 0.23],  // Taut forearm
+          [-1.25, 0.16, 0.22]   // Wrist anchored into paw on prow rock
+        ],
+        [0.14, 0.205, 0.15, 0.112, 0.088],
+        [-1.30, 0.12, 0.22], 0.08
+      );
+
+      // Front-Right Leg (tapered deep inside chest/shoulder, braced firmly on main rock)
+      addLeg(
+        [
+          [-0.44, 1.34, -0.04], // Deep inside torso core
+          [-0.58, 1.18, -0.21], // Smooth shoulder muscle
+          [-0.72, 0.78, -0.26], // Upper arm
+          [-0.82, 0.38, -0.25], // Forearm
+          [-0.90, 0.02, -0.24]  // Wrist planted into main crag
+        ],
+        [0.14, 0.195, 0.148, 0.11, 0.086],
+        [-0.95, -0.02, -0.24], -0.10
+      );
+
+      // Hind-Left Leg (sweeping haunch tapered smoothly from pelvis core, coiled paw planted firmly)
+      addLeg(
+        [
+          [0.62, 1.04, 0.03],   // Deep inside pelvis core
+          [0.84, 0.90, 0.20],   // Smooth muscular thigh / haunch
+          [1.04, 0.56, 0.24],   // Stifle
+          [1.24, 0.28, 0.23],   // Sharp hock joint
+          [1.08, -0.12, 0.22]   // Rear ankle anchored into paw
+        ],
+        [0.15, 0.225, 0.16, 0.108, 0.084],
+        [1.02, -0.15, 0.22], 0.06
+      );
+
+      // Hind-Right Leg (staggered coiled rear leg anchored into flanking basalt ledge)
+      addLeg(
+        [
+          [0.66, 1.00, -0.03],  // Deep inside pelvis core
+          [0.92, 0.86, -0.20],  // Smooth muscular thigh
+          [1.18, 0.54, -0.24],  // Stifle
+          [1.40, 0.26, -0.23],  // Hock joint
+          [1.26, -0.16, -0.22]  // Rear ankle planted solidly
+        ],
+        [0.15, 0.215, 0.155, 0.108, 0.084],
+        [1.20, -0.19, -0.22], -0.08
+      );
+
+      // 4) Coiled Whipping Tail (wind-lashed S-curve streaming toward +X)
+      const tailPivot = new THREE.Group();
+      tailPivot.position.set(1.06, 0.96, 0.0);
+      bodyPivot.add(tailPivot);
+
+      const tailGeo = createLoftedGeometry(
+        [
+          [0.0, 0.0, 0.0],
+          [0.36, 0.14, 0.10],
+          [0.74, 0.08, -0.08],
+          [1.12, 0.24, 0.06],
+          [1.42, 0.36, 0.14]
+        ],
+        [0.085, 0.066, 0.052, 0.038, 0.018],
+        8, 18, 1.0
+      );
+      const tailMesh = new THREE.Mesh(tailGeo, beastMat);
+      tailMesh.castShadow = true;
+      tailPivot.add(tailMesh);
+
+      // 5) Bristling Wind-Swept Spine Mane / Hackles (sculpted tapered fur ridges)
+      const maneGroup = new THREE.Group();
+      bodyPivot.add(maneGroup);
+      const tuftGeo = createLoftedGeometry(
+        [
+          [0, 0, 0],
+          [0.14, 0.11, 0],
+          [0.34, 0.13, 0]
+        ],
+        [0.068, 0.046, 0.008],
+        6, 6, 0.45
+      );
+
+      const maneCoords = [
+        [-1.18, 2.02, 0.0, 1.05, 0.12],
+        [-1.02, 1.92, 0.0, 1.25, 0.08],
+        [-0.86, 1.80, 0.08, 1.15, 0.10],
+        [-0.86, 1.80, -0.08, 1.15, -0.10],
+        [-0.68, 1.78, 0.0, 1.38, 0.04],
+        [-0.50, 1.72, 0.12, 1.12, 0.14],
+        [-0.50, 1.72, -0.12, 1.12, -0.14],
+        [-0.36, 1.66, 0.0, 1.20, 0.0],
+        [-0.14, 1.56, 0.0, 1.02, -0.05],
+        [0.10, 1.44, 0.0, 0.88, -0.08],
+        [0.34, 1.32, 0.0, 0.76, -0.10]
+      ];
+      maneCoords.forEach(([x, y, z, sc, rz], idx) => {
+        const tuft = new THREE.Mesh(tuftGeo, beastMat);
+        tuft.position.set(x, y, z);
+        tuft.scale.setScalar(sc);
+        tuft.rotation.set(0, rz, -0.18);
+        tuft.userData.baseRotY = rz;
+        tuft.userData.phase = idx * 0.7;
+        maneGroup.add(tuft);
+      });
+
+      // Position beast heroically atop the central-front basalt outcrop (paws grounded firmly)
+      root.position.set(ROCK_CENTER.x + 0.12, baseTerrainY + 1.88, ROCK_CENTER.y + 0.02);
+      root.rotation.y = 0.24; // 3/4 dynamic angle into wind & framed with volcano
+      root.scale.setScalar(1.22);
+      scene.add(root);
+
+      return { root, bodyPivot, headPivot, tailPivot, maneGroup };
+    }
+
+    const beast = buildWildBeast();
+
+    // =========================================================================
+    // 13. INSTANCED WIND-LASHED WILD GRASS / ALANG-ALANG (GLSL WIND FIELD)
+    // =========================================================================
+    const grassUniforms = {
+      uTime: { value: 0 },
+      uWindStrength: { value: 1.0 },
+      uLightning: { value: 0.0 },
+      uDawn: { value: 0.0 }
+    };
+
+    function buildWildGrass() {
+      // Build a multi-blade clump geometry (5 tapered segmented blades per instance)
+      const bladesPerClump = 5;
+      const segs = 4;
+      const positions = [];
+      const normals = [];
+      const uvs = [];
+      const colors = [];
+      const indices = [];
+
+      let vertOffset = 0;
+      for (let b = 0; b < bladesPerClump; b++) {
+        const bAngle = (b / bladesPerClump) * Math.PI * 2 + (hash2(b, 3.1) - 0.5) * 0.6;
+        const offsetR = 0.04 + hash2(b, 1.7) * 0.14;
+        const bx = Math.cos(bAngle) * offsetR;
+        const bz = Math.sin(bAngle) * offsetR;
+        const bladeH = 0.68 + hash2(b, 6.2) * 0.62;
+        const baseW = 0.048 + hash2(b, 4.4) * 0.024;
+        const lean = 0.14 + hash2(b, 9.1) * 0.22;
+        const dirX = Math.cos(bAngle);
+        const dirZ = Math.sin(bAngle);
+        const sideX = -dirZ;
+        const sideZ = dirX;
+
+        for (let s = 0; s <= segs; s++) {
+          const t = s / segs;
+          const w = baseW * (1 - t * 0.92);
+          const y = t * bladeH;
+          const bend = t * t * lean;
+          const cx = bx + dirX * bend;
+          const cz = bz + dirZ * bend;
+
+          // Root darker olive-charcoal -> pale silvery white-cogongrass (alang-alang) tip
+          const r = lerp(0.16, 0.58, t * t);
+          const g = lerp(0.20, 0.56, t * t);
+          const bl = lerp(0.19, 0.50, t * t);
+
+          for (const side of [-1, 1]) {
+            positions.push(cx + sideX * w * side, y, cz + sideZ * w * side);
+            normals.push(dirX * 0.4, 0.85, dirZ * 0.4);
+            uvs.push(side < 0 ? 0 : 1, t);
+            colors.push(r, g, bl);
+          }
+        }
+
+        for (let s = 0; s < segs; s++) {
+          const r0 = vertOffset + s * 2;
+          const r1 = vertOffset + (s + 1) * 2;
+          indices.push(r0, r0 + 1, r1);
+          indices.push(r0 + 1, r1 + 1, r1);
+        }
+        vertOffset += (segs + 1) * 2;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geo.setIndex(indices);
+
+      const mat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.84,
+        metalness: 0.04,
+        side: THREE.DoubleSide
+      });
+
+      // Custom GLSL violent storm wind field bending grass strongly toward +X / -Z
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = grassUniforms.uTime;
+        shader.uniforms.uWindStrength = grassUniforms.uWindStrength;
+        shader.uniforms.uLightning = grassUniforms.uLightning;
+        shader.uniforms.uDawn = grassUniforms.uDawn;
+
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <common>',
+          `#include <common>
+           uniform float uTime;
+           uniform float uWindStrength;
+           varying float vGrassTip;`
+        );
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+           vGrassTip = uv.y;
+           vec4 instWorld = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+           float wave1 = sin(instWorld.x * 0.22 - uTime * 4.4 + instWorld.z * 0.14);
+           float wave2 = cos(instWorld.x * 0.45 - uTime * 6.8 - instWorld.z * 0.25);
+           float gust = (0.72 + 0.36 * wave1 + 0.18 * wave2) * uWindStrength;
+           float hFactor = pow(uv.y, 1.65);
+
+           // Violent lean toward +X and slightly -Z (coherent storm wind direction)
+           transformed.x += hFactor * gust * 0.78;
+           transformed.z -= hFactor * gust * 0.22;
+           // Slight vertical compression as blades whip sideways
+           transformed.y -= hFactor * clamp(gust * 0.24, 0.0, 0.42);`
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <common>',
+          `#include <common>
+           uniform float uLightning;
+           uniform float uDawn;
+           varying float vGrassTip;`
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          `// Catch subtle backlight / dawn fire / lightning silver sheen on alang-alang plumes
+           vec3 tipSheen = mix(vec3(0.18, 0.28, 0.34), vec3(0.62, 0.28, 0.12), uDawn);
+           gl_FragColor.rgb += tipSheen * pow(vGrassTip, 2.2) * (0.28 + uDawn * 0.42 + uLightning * 0.55);
+           #include <dithering_fragment>`
+        );
+      };
+
+      const count = isMobile ? 2600 : 4200;
+      const inst = new THREE.InstancedMesh(geo, mat, count);
+      inst.frustumCulled = false;
+
+      const d = new THREE.Object3D();
+      const tint = new THREE.Color();
+      let placed = 0;
+      let tries = 0;
+
+      while (placed < count && tries < count * 4) {
+        tries++;
+        // Concentrate lush density around foreground, slopes, and midground sightlines
+        const r = Math.pow(hash2(tries, 1.41), 0.78) * 38.0;
+        const a = hash2(tries, 5.73) * Math.PI * 2;
+        const gx = Math.cos(a) * r;
+        const gz = Math.sin(a) * r - 4.0;
+
+        // Leave central rock summit clear for the beast & basalt outcrop
+        const distRock = Math.hypot(gx - ROCK_CENTER.x, gz - ROCK_CENTER.y);
+        if (distRock < 3.15) continue;
+
+        const gy = getTerrainHeight(gx, gz);
+        d.position.set(gx, gy - 0.06, gz);
+        d.rotation.set(0, hash2(tries, 8.9) * Math.PI * 2, 0);
+        const sc = 0.72 + hash2(tries, 2.7) * 0.85;
+        d.scale.set(sc, sc * (0.85 + hash2(tries, 6.4) * 0.5), sc);
+        d.updateMatrix();
+        inst.setMatrixAt(placed, d.matrix);
+
+        // Subtle per-clump dry/damp natural variation
+        const v = hash2(tries, 9.5);
+        tint.setRGB(lerp(0.75, 1.15, v), lerp(0.80, 1.12, v), lerp(0.76, 1.06, v));
+        inst.setColorAt(placed, tint);
+        placed++;
+      }
+
+      inst.count = placed;
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      scene.add(inst);
+      return inst;
+    }
+
+    buildWildGrass();
+
+    // =========================================================================
+    // 14. WEATHER: SLANTED SILVER RAIN, GROUND RIPPLES & VOLCANIC EMBERS
+    // =========================================================================
+    // A) Slanted Dark-Silver Torrential Rain Streaks
+    const rainCount = isMobile ? 1400 : 2300;
+    const rainPositions = new Float32Array(rainCount * 6);
+    const rainData = new Float32Array(rainCount * 4); // x, y, z, speed
+    const rainBoxW = 54;
+    const rainBoxH = 26;
+    const rainBoxD = 54;
+
+    for (let i = 0; i < rainCount; i++) {
+      const rx = (Math.random() - 0.5) * rainBoxW;
+      const ry = Math.random() * rainBoxH;
+      const rz = (Math.random() - 0.5) * rainBoxD;
+      const spd = 28 + Math.random() * 14;
+      rainData[i * 4] = rx;
+      rainData[i * 4 + 1] = ry;
+      rainData[i * 4 + 2] = rz;
+      rainData[i * 4 + 3] = spd;
+    }
+
+    const rainGeo = new THREE.BufferGeometry();
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+    const rainMat = new THREE.LineBasicMaterial({
+      color: 0x95aebf,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false
+    });
+    const rainMesh = new THREE.LineSegments(rainGeo, rainMat);
+    rainMesh.frustumCulled = false;
+    scene.add(rainMesh);
+
+    function updateRain(dt, gust) {
+      const windX = 12.5 + gust * 6.5;
+      const windZ = -3.4 - gust * 1.4;
+      const pos = rainGeo.attributes.position.array;
+
+      for (let i = 0; i < rainCount; i++) {
+        const bi = i * 4;
+        const spd = rainData[bi + 3];
+        let x = rainData[bi] + windX * dt;
+        let y = rainData[bi + 1] - spd * dt;
+        let z = rainData[bi + 2] + windZ * dt;
+
+        if (y < -1.5) {
+          y += rainBoxH;
+          x = (Math.random() - 0.5) * rainBoxW;
+          z = (Math.random() - 0.5) * rainBoxD;
+        }
+        if (x > rainBoxW * 0.5) x -= rainBoxW;
+        if (z < -rainBoxD * 0.5) z += rainBoxD;
+
+        rainData[bi] = x;
+        rainData[bi + 1] = y;
+        rainData[bi + 2] = z;
+
+        const streakScale = 0.024 + (spd / 42) * 0.012;
+        const pi = i * 6;
+        pos[pi] = x;
+        pos[pi + 1] = y;
+        pos[pi + 2] = z;
+        pos[pi + 3] = x - windX * streakScale;
+        pos[pi + 4] = y + spd * streakScale;
+        pos[pi + 5] = z - windZ * streakScale;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+    }
+
+    // B) Ground Raindrop Micro-Ripples (expanding translucent rings)
+    const rippleCount = isMobile ? 55 : 85;
+    const rippleGeo = new THREE.RingGeometry(0.76, 1.0, 18);
+    rippleGeo.rotateX(-Math.PI / 2);
+    const rippleMat = new THREE.MeshBasicMaterial({
+      color: 0xa6c0d0,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const rippleInst = new THREE.InstancedMesh(rippleGeo, rippleMat, rippleCount);
+    const rippleState = [];
+    for (let i = 0; i < rippleCount; i++) {
+      rippleState.push({
+        x: (Math.random() - 0.5) * 28,
+        z: (Math.random() - 0.5) * 24 + 2,
+        age: Math.random(),
+        life: 0.55 + Math.random() * 0.55
+      });
+    }
+    scene.add(rippleInst);
+
+    const rippleDummy = new THREE.Object3D();
+    const rippleColor = new THREE.Color();
+    function updateRipples(dt) {
+      for (let i = 0; i < rippleCount; i++) {
+        const s = rippleState[i];
+        s.age += dt / s.life;
+        if (s.age >= 1.0) {
+          s.age = 0;
+          s.x = (Math.random() - 0.5) * 26;
+          s.z = (Math.random() - 0.5) * 22 + 3.0;
+          s.life = 0.55 + Math.random() * 0.6;
+        }
+        const y = getTerrainHeight(s.x, s.z) + 0.05;
+        const radius = lerp(0.04, 0.36, Math.sqrt(s.age));
+        rippleDummy.position.set(s.x, y, s.z);
+        rippleDummy.scale.set(radius, 1, radius);
+        rippleDummy.updateMatrix();
+        rippleInst.setMatrixAt(i, rippleDummy.matrix);
+
+        const fade = (1 - s.age) * (1 - s.age);
+        rippleColor.setRGB(fade, fade, fade);
+        rippleInst.setColorAt(i, rippleColor);
+      }
+      rippleInst.instanceMatrix.needsUpdate = true;
+      if (rippleInst.instanceColor) rippleInst.instanceColor.needsUpdate = true;
+    }
+
+    // C) Dark-Red Volcanic Ash & Glowing Embers drifting on the storm wind
+    const emberCount = isMobile ? 190 : 320;
+    const emberPos = new Float32Array(emberCount * 3);
+    const emberCol = new Float32Array(emberCount * 3);
+    const emberMeta = new Float32Array(emberCount * 4); // speedY, drift, phase, type (0=volcano,1=wasteland)
+
+    for (let i = 0; i < emberCount; i++) {
+      const fromVolcano = i < emberCount * 0.35 ? 0 : 1;
+      if (fromVolcano === 0) {
+        emberPos[i * 3] = -7.0 + (Math.random() - 0.5) * 16;
+        emberPos[i * 3 + 1] = 22.0 + Math.random() * 14;
+        emberPos[i * 3 + 2] = -56.0 + (Math.random() - 0.5) * 14;
+      } else {
+        emberPos[i * 3] = (Math.random() - 0.5) * 38;
+        emberPos[i * 3 + 1] = 0.4 + Math.random() * 12;
+        emberPos[i * 3 + 2] = (Math.random() - 0.5) * 34 - 4;
+      }
+      const hot = Math.random();
+      emberCol[i * 3] = lerp(0.75, 1.0, hot);
+      emberCol[i * 3 + 1] = lerp(0.14, 0.46, hot);
+      emberCol[i * 3 + 2] = lerp(0.05, 0.12, hot);
+
+      emberMeta[i * 4] = 0.65 + Math.random() * 1.4;
+      emberMeta[i * 4 + 1] = 2.4 + Math.random() * 3.8;
+      emberMeta[i * 4 + 2] = Math.random() * Math.PI * 2;
+      emberMeta[i * 4 + 3] = fromVolcano;
+    }
+
+    const emberGeo = new THREE.BufferGeometry();
+    emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+    emberGeo.setAttribute('color', new THREE.BufferAttribute(emberCol, 3));
+
+    const emberTex = createGlowSpriteTexture('rgba(255, 130, 56, 1.0)', 'rgba(220, 48, 16, 0.45)');
+    const emberMat = new THREE.PointsMaterial({
+      size: 0.32,
+      map: emberTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const emberPoints = new THREE.Points(emberGeo, emberMat);
+    scene.add(emberPoints);
+
+    function updateEmbers(dt, t, gust) {
+      const arr = emberGeo.attributes.position.array;
+      for (let i = 0; i < emberCount; i++) {
+        const mi = i * 4;
+        const vy = emberMeta[mi];
+        const vx = emberMeta[mi + 1] * (0.7 + gust * 0.6);
+        const ph = emberMeta[mi + 2];
+        const kind = emberMeta[mi + 3];
+
+        let x = arr[i * 3] + vx * dt;
+        let y = arr[i * 3 + 1] + (vy + Math.sin(t * 2.4 + ph) * 0.55) * dt;
+        let z = arr[i * 3 + 2] + Math.cos(t * 1.8 + ph) * 0.45 * dt - 0.6 * dt;
+
+        if (kind === 0) {
+          if (y > 42 || x > 22) {
+            x = -7.0 + (Math.random() - 0.5) * 8;
+            y = 22.0 + Math.random() * 3;
+            z = -56.0 + (Math.random() - 0.5) * 8;
+          }
+        } else {
+          if (x > 22 || y > 14.5) {
+            x = -20 + Math.random() * 6;
+            y = 0.3 + Math.random() * 6.5;
+            z = (Math.random() - 0.5) * 32 - 4;
+          }
+        }
+        arr[i * 3] = x;
+        arr[i * 3 + 1] = y;
+        arr[i * 3 + 2] = z;
+      }
+      emberGeo.attributes.position.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 15. RESTRAINED BRANCHING LIGHTNING BOLT SYSTEM
+    // =========================================================================
+    const lightningGroup = new THREE.Group();
+    scene.add(lightningGroup);
+
+    const boltMat = new THREE.LineBasicMaterial({
+      color: 0xd8eeff,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    let boltLines = null;
+
+    function rebuildLightningBolt() {
+      if (boltLines) {
+        lightningGroup.remove(boltLines);
+        boltLines.geometry.dispose();
+      }
+      const verts = [];
+      const startX = -18 + Math.random() * 24;
+      const startY = 44 + Math.random() * 8;
+      const startZ = -48 - Math.random() * 14;
+
+      function traceSegment(x0, y0, z0, steps, stepY, spread, branchChance) {
+        let cx = x0, cy = y0, cz = z0;
+        for (let i = 0; i < steps; i++) {
+          const nx = cx + (Math.random() - 0.46) * spread;
+          const ny = cy - stepY * (0.75 + Math.random() * 0.5);
+          const nz = cz + (Math.random() - 0.5) * spread * 0.45;
+          verts.push(cx, cy, cz, nx, ny, nz);
+
+          if (branchChance > 0 && Math.random() < branchChance && i > 2 && i < steps - 3) {
+            traceSegment(nx, ny, nz, Math.floor(steps * 0.45), stepY * 0.72, spread * 1.15, 0);
+          }
+          cx = nx; cy = ny; cz = nz;
+        }
+      }
+
+      traceSegment(startX, startY, startZ, 16, 1.9, 2.3, 0.24);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      boltLines = new THREE.LineSegments(geo, boltMat);
+      lightningGroup.add(boltLines);
+    }
+
+    let lightningState = {
+      timer: 2.8, // first gentle flash arrives soon after opening
+      age: 99,
+      duration: 0.48,
+      peak: 1.0,
+      strength: 0
+    };
+
+    function triggerLightning(intensity = 0.92) {
+      rebuildLightningBolt();
+      lightningState.age = 0;
+      lightningState.peak = intensity;
+      lightningState.duration = 0.44 + Math.random() * 0.14;
+      lightningState.timer = 6.2 + Math.random() * 6.5;
+      audioEngine.triggerDistantThunder(intensity);
+    }
+
+    function updateLightning(dt) {
+      lightningState.timer -= dt;
+      if (lightningState.timer <= 0) {
+        // Slightly less frequent & softer in Dawn Fury, crisp in Stormy Night
+        const baseIntensity = lerp(0.95, 0.58, currentDawn);
+        triggerLightning(baseIntensity * (0.75 + Math.random() * 0.25));
+      }
+
+      if (lightningState.age < lightningState.duration) {
+        lightningState.age += dt;
+        const p = lightningState.age / lightningState.duration;
+        // Restrained double-pulse envelope (natural, dramatic, never harsh/blinding)
+        let env = 0;
+        if (p < 0.14) env = p / 0.14;
+        else if (p < 0.34) env = lerp(1.0, 0.22, (p - 0.14) / 0.20);
+        else if (p < 0.48) env = lerp(0.22, 0.78, (p - 0.34) / 0.14);
+        else env = Math.max(0, lerp(0.78, 0.0, (p - 0.48) / 0.52));
+
+        lightningState.strength = env * lightningState.peak;
+      } else {
+        lightningState.strength = 0;
+      }
+
+      const s = lightningState.strength;
+      boltMat.opacity = clamp(s * 0.92, 0, 0.92);
+      // Restrained directional fill illuminating volcano & beast contour
+      lightningLight.intensity = s * lerp(2.45, 1.35, currentDawn);
+      skyUniforms.uLightning.value = s;
+      grassUniforms.uLightning.value = s;
+    }
+
+    // =========================================================================
+    // 16. ATMOSPHERE BLENDING (STORMY NIGHT <-> DAWN FURY)
+    // =========================================================================
+    const colStormBg = new THREE.Color(0x091015);
+    const colDawnBg = new THREE.Color(0x1b0f0f);
+    const colStormFog = new THREE.Color(0x0b141a);
+    const colDawnFog = new THREE.Color(0x281410);
+
+    const colStormHemiSky = new THREE.Color(0x3e5e73);
+    const colDawnHemiSky = new THREE.Color(0x8e4a34);
+    const colStormHemiGnd = new THREE.Color(0x1a1918);
+    const colDawnHemiGnd = new THREE.Color(0x241612);
+
+    const colStormKey = new THREE.Color(0x80a8c2);
+    const colDawnKey = new THREE.Color(0xe68448);
+
+    const colStormRim = new THREE.Color(0x7ab4d6);
+    const colDawnRim = new THREE.Color(0xf0783c);
+
+    const colStormBeastRim = new THREE.Color(0x6ea6c4);
+    const colDawnBeastRim = new THREE.Color(0xe87b40);
+
+    const colStormRain = new THREE.Color(0x95aebf);
+    const colDawnRain = new THREE.Color(0xc99c84);
+
+    const colStormBolt = new THREE.Color(0xd6ecff);
+    const colDawnBolt = new THREE.Color(0xffdec2);
+
+    function applyAtmosphere(d, time) {
+      scene.background.lerpColors(colStormBg, colDawnBg, d);
+      scene.fog.color.lerpColors(colStormFog, colDawnFog, d);
+      scene.fog.density = lerp(0.0175, 0.0145, d);
+
+      hemiLight.color.lerpColors(colStormHemiSky, colDawnHemiSky, d);
+      hemiLight.groundColor.lerpColors(colStormHemiGnd, colDawnHemiGnd, d);
+      hemiLight.intensity = lerp(0.92, 1.05, d);
+
+      keyLight.color.lerpColors(colStormKey, colDawnKey, d);
+      keyLight.intensity = lerp(1.12, 1.52, d);
+      keyLight.position.set(lerp(14, -8, d), lerp(18, 10, d), lerp(12, -24, d));
+
+      rimLight.color.lerpColors(colStormRim, colDawnRim, d);
+      rimLight.intensity = lerp(1.55, 2.30, d);
+
+      beastRimUniforms.uRimColor.value.lerpColors(colStormBeastRim, colDawnBeastRim, d);
+      beastRimUniforms.uRimStrength.value = lerp(0.48, 0.72, d) + lightningState.strength * 0.42;
+
+      beastFillLight.color.setHex(d > 0.5 ? 0xd27044 : 0x7aa2bc);
+      beastFillLight.intensity = lerp(2.35, 2.15, d);
+
+      // Pulsing magma caldera glow
+      const magmaPulse = 0.82 + 0.18 * Math.sin(time * 2.1) + 0.08 * Math.sin(time * 5.3);
+      calderaLight.intensity = lerp(26, 40, d) * magmaPulse;
+
+      rainMat.color.lerpColors(colStormRain, colDawnRain, d);
+      rainMat.opacity = lerp(0.34, 0.25, d);
+      rippleMat.color.lerpColors(colStormRain, colDawnRain, d);
+      boltMat.color.lerpColors(colStormBolt, colDawnBolt, d);
+      emberMat.opacity = lerp(0.76, 0.96, d);
+
+      skyUniforms.uDawn.value = d;
+      grassUniforms.uDawn.value = d;
+      if (mainVolcano.magmaMat) {
+        mainVolcano.magmaMat.uniforms.uDawn.value = d;
+      }
+    }
+
+    // =========================================================================
+    // 17. ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // Smoothly transition atmosphere mode
+      currentDawn = lerp(currentDawn, targetDawn, 1 - Math.exp(-dt * 2.4));
+
+      // Dynamic storm wind gusts
+      const gust = 0.78 + 0.28 * Math.sin(t * 0.75) + 0.16 * Math.sin(t * 1.9 + 1.2);
+      skyUniforms.uTime.value = t;
+      grassUniforms.uTime.value = t;
+      grassUniforms.uWindStrength.value = gust;
+
+      // Lightning & sound modulation
+      updateLightning(dt);
+      applyAtmosphere(currentDawn, t);
+      audioEngine.updateWind(clamp((gust - 0.4) / 0.9, 0, 1));
+
+      // Volcano magma & rising illuminated smoke plumes
+      if (mainVolcano.magmaMat) {
+        mainVolcano.magmaMat.uniforms.uTime.value = t;
+      }
+      if (mainVolcano.plumeGroup) {
+        mainVolcano.plumeGroup.children.forEach((sp) => {
+          const p = (sp.userData.phase + t * 0.055) % 1.0;
+          sp.position.set(p * 11.5, p * 9.5, -p * 3.0);
+          const sc = sp.userData.baseScale * (0.75 + p * 1.1);
+          sp.scale.set(sc * 1.45, sc * 0.9, 1);
+          sp.material.opacity = Math.sin(p * Math.PI) * lerp(0.32, 0.46, currentDawn);
+        });
+      }
+
+      // Subtle fierce life animation on the beast (heaving breath, wind-whipped tail & hackles)
+      const breath = Math.sin(t * 2.3);
+      beast.bodyPivot.position.y = breath * 0.018;
+      beast.headPivot.rotation.z = Math.sin(t * 1.35) * 0.032 - gust * 0.025;
+      beast.headPivot.rotation.y = Math.sin(t * 0.7) * 0.04;
+      beast.tailPivot.rotation.y = Math.sin(t * 3.8) * 0.14 + gust * 0.08;
+      beast.tailPivot.rotation.z = Math.cos(t * 2.9) * 0.06;
+      beast.maneGroup.children.forEach((tuft) => {
+        tuft.rotation.y = tuft.userData.baseRotY + Math.sin(t * 7.5 + tuft.userData.phase) * 0.06 * gust;
+      });
+
+      // Weather particles
+      updateRain(dt, gust);
+      updateRipples(dt);
+      updateEmbers(dt, t, gust);
+
+      // Smooth camera preset transitions
+      if (camTransition.active) {
+        camTransition.progress = Math.min(1, camTransition.progress + dt / camTransition.duration);
+        const k = camTransition.progress;
+        const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        camera.position.lerpVectors(camTransition.startPos, camTransition.endPos, ease);
+        controls.target.lerpVectors(camTransition.startTarget, camTransition.endTarget, ease);
+        if (camTransition.progress >= 1) {
+          camTransition.active = false;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 18. UI INTERACTIONS & KEYBOARD SHORTCUTS
+    // =========================================================================
+    const btnCard = document.getElementById('btn-card');
+    const studyCard = document.getElementById('study-card');
+    const btnCardClose = document.getElementById('btn-card-close');
+    const btnAudio = document.getElementById('btn-audio');
+    const iconAudioOff = document.getElementById('icon-audio-off');
+    const iconAudioOn = document.getElementById('icon-audio-on');
+    const btnPure = document.getElementById('btn-pure');
+    const btnPureRestore = document.getElementById('pure-restore-btn');
+    const termContent = document.getElementById('term-content');
+
+    function setCardOpen(open) {
+      studyCard.classList.toggle('open', open);
+      btnCard.classList.toggle('active', open);
+      btnCard.setAttribute('aria-expanded', String(open));
+    }
+
+    btnCard.addEventListener('click', () => {
+      setCardOpen(!studyCard.classList.contains('open'));
+    });
+    btnCardClose.addEventListener('click', () => setCardOpen(false));
+
+    // Glossary term click handler
+    const termBtns = document.querySelectorAll('.term');
+    function selectTerm(key) {
+      const info = GLOSSARY[key];
+      if (!info) return;
+      termBtns.forEach(b => b.classList.toggle('selected', b.dataset.term === key));
+      termContent.innerHTML = `
+        <div class="term-panel-head">
+          <span class="term-word">${info.word}</span>
+          <span class="term-tag">${info.tag}</span>
+        </div>
+        <div class="term-desc">${info.desc}</div>
+      `;
+    }
+    termBtns.forEach(btn => {
+      btn.addEventListener('click', () => selectTerm(btn.dataset.term));
+    });
+
+    // Audio Toggle (M)
+    function handleAudioToggle() {
+      const isOn = audioEngine.toggle();
+      btnAudio.classList.toggle('storm-active', isOn);
+      btnAudio.setAttribute('aria-pressed', String(isOn));
+      iconAudioOff.style.display = isOn ? 'none' : 'block';
+      iconAudioOn.style.display = isOn ? 'block' : 'none';
+    }
+    btnAudio.addEventListener('click', handleAudioToggle);
+
+    // Pure View Toggle (H)
+    function togglePureView(forceState) {
+      const next = typeof forceState === 'boolean' ? forceState : !document.body.classList.contains('pure-view');
+      document.body.classList.toggle('pure-view', next);
+    }
+    btnPure.addEventListener('click', () => togglePureView(true));
+    btnPureRestore.addEventListener('click', () => togglePureView(false));
+
+    // Camera Presets
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => moveToPreset(btn.dataset.cam));
+    });
+
+    // Atmosphere Mode Switch
+    const btnStorm = document.getElementById('btn-mode-storm');
+    const btnDawn = document.getElementById('btn-mode-dawn');
+    function setAtmosphereMode(mode) {
+      if (mode === 'storm') {
+        const alreadyStorm = targetDawn === 0;
+        targetDawn = 0;
+        btnStorm.classList.add('active');
+        btnDawn.classList.remove('active');
+        // Clicking Stormy Night again gently triggers a lightning pulse
+        if (alreadyStorm) triggerLightning(0.95);
+      } else {
+        targetDawn = 1;
+        btnDawn.classList.add('active');
+        btnStorm.classList.remove('active');
+      }
+    }
+    btnStorm.addEventListener('click', () => setAtmosphereMode('storm'));
+    btnDawn.addEventListener('click', () => setAtmosphereMode('dawn'));
+
+    // Keyboard shortcuts: H (Pure View), M (Audio), Space/L (Trigger Lightning), 1/2/3 (Cameras)
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'h') {
+        togglePureView();
+      } else if (k === 'm') {
+        handleAudioToggle();
+      } else if (k === 'l') {
+        triggerLightning(0.95);
+      } else if (k === '1') {
+        moveToPreset('panorama');
+      } else if (k === '2') {
+        moveToPreset('beast');
+      } else if (k === '3') {
+        moveToPreset('volcano');
+      } else if (k === 'escape' && studyCard.classList.contains('open')) {
+        setCardOpen(false);
+      }
+    });
+
+    // Resize handling (responsive desktop & mobile rotation)
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.fov = h > w ? 54 : 44;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    // Start loop & gracefully fade loader
+    animate();
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        document.getElementById('loader').classList.add('hidden');
+      }, 320);
+    });
+  </script>
+</body>
+</html>
