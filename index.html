@@ -1,0 +1,3425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pantun: Buah Cempedak · 篱外尖蜜拉 3D 微缩场景</title>
+  <style>
+    :root {
+      --cream-bg: rgba(252, 247, 237, 0.93);
+      --cream-solid: #fcf7ed;
+      --cream-border: rgba(162, 132, 86, 0.34);
+      --ink-main: #2a2117;
+      --ink-sub: #5f4f3c;
+      --ink-muted: #8a7862;
+      --rhyme-a: #b8532a;
+      --rhyme-a-bg: rgba(184, 83, 42, 0.13);
+      --rhyme-b: #1e7469;
+      --rhyme-b-bg: rgba(30, 116, 105, 0.13);
+      --gold-accent: #b87e1b;
+      --gold-bg: rgba(196, 138, 32, 0.14);
+      --hud-bg: rgba(24, 32, 28, 0.58);
+      --hud-border: rgba(252, 244, 224, 0.24);
+      --hud-text: #fbf6ec;
+      --hud-active-bg: rgba(242, 210, 138, 0.95);
+      --hud-active-text: #271d10;
+      --action-bg: rgba(214, 152, 46, 0.92);
+      --action-text: #241809;
+      --shadow-soft: 0 12px 32px rgba(18, 16, 10, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #22352c;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+      color: var(--ink-main);
+      user-select: none;
+    }
+
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #scene-canvas:active {
+      cursor: grabbing;
+    }
+    #scene-canvas.pointer-fruit {
+      cursor: pointer;
+    }
+
+    /* Loading veil */
+    #loading-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, #2c4a3c 0%, #14221c 100%);
+      color: #f9eed9;
+      gap: 10px;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #loading-veil.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-ring {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(248, 224, 168, 0.24);
+      border-top-color: #ebc059;
+      animation: spin 0.9s linear infinite;
+    }
+    .loader-text {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      opacity: 0.9;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* HUD Wrapper */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    body.pure-view .hud-layer {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.pure-view .hud-layer * {
+      pointer-events: none !important;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: max(16px, env(safe-area-inset-top)) 18px 0 18px;
+    }
+
+    .title-pill {
+      pointer-events: auto;
+      background: var(--hud-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--hud-border);
+      border-radius: 14px;
+      padding: 9px 14px;
+      color: var(--hud-text);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+    }
+    .title-main {
+      font-family: Georgia, "Times New Roman", "Songti SC", serif;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+      color: #fff6e2;
+    }
+    .title-sub {
+      font-size: 11.5px;
+      color: rgba(251, 241, 218, 0.8);
+      margin-top: 2px;
+      letter-spacing: 0.04em;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid var(--hud-border);
+      background: var(--hud-bg);
+      color: var(--hud-text);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+      white-space: nowrap;
+    }
+    .hud-btn:hover {
+      background: rgba(34, 46, 40, 0.78);
+      border-color: rgba(255, 236, 194, 0.44);
+    }
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+    .hud-btn.active {
+      background: var(--hud-active-bg);
+      color: var(--hud-active-text);
+      border-color: rgba(255, 244, 214, 0.85);
+      font-weight: 600;
+    }
+
+    /* Exit Pure View floating chip */
+    #exit-pure-btn {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      right: 18px;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      background: rgba(22, 30, 26, 0.56);
+      color: rgba(255, 248, 234, 0.94);
+      border: 1px solid rgba(255, 245, 224, 0.26);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    body.pure-view #exit-pure-btn {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* Subtle Jolok feedback toast */
+    #jolok-toast {
+      position: fixed;
+      top: max(76px, calc(env(safe-area-inset-top) + 64px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 22;
+      pointer-events: none;
+      opacity: 0;
+      background: rgba(34, 28, 18, 0.76);
+      color: #fdf3dc;
+      border: 1px solid rgba(242, 206, 128, 0.45);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-size: 12.5px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    #jolok-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Study Card — Flex Column with Pinned Header, Scrollable Body, and Docked Bottom Gloss */
+    .study-card {
+      position: absolute;
+      top: 82px;
+      left: 18px;
+      width: min(392px, calc(100vw - 36px));
+      max-height: calc(100vh - 178px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0;
+      pointer-events: auto;
+      background: var(--cream-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--cream-border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-soft);
+      color: var(--ink-main);
+      transform-origin: top left;
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
+    }
+    .study-card.closed {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-10px) scale(0.97);
+    }
+
+    .card-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px 16px 10px 18px;
+      border-bottom: 1px solid rgba(154, 121, 74, 0.18);
+      background: rgba(252, 247, 237, 0.72);
+    }
+    .card-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .card-kicker {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold-accent);
+    }
+    .card-heading {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+    .card-close {
+      appearance: none;
+      border: none;
+      background: rgba(140, 114, 78, 0.14);
+      color: var(--ink-sub);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+    .card-close:hover {
+      background: rgba(140, 114, 78, 0.26);
+    }
+    .card-close:active {
+      transform: scale(0.92);
+    }
+
+    .card-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 18px 14px;
+    }
+
+    /* Rhyme Legend */
+    .rhyme-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 0 0 10px;
+      font-size: 11.5px;
+      color: var(--ink-sub);
+    }
+    .rhyme-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 11px;
+    }
+    .rhyme-chip.a {
+      background: var(--rhyme-a-bg);
+      color: var(--rhyme-a);
+    }
+    .rhyme-chip.b {
+      background: var(--rhyme-b-bg);
+      color: var(--rhyme-b);
+    }
+    .hint-tip {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Stanza Sections */
+    .stanza-block {
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(164, 132, 86, 0.18);
+      background: rgba(255, 253, 248, 0.68);
+    }
+    .stanza-block.maksud {
+      background: rgba(247, 239, 222, 0.68);
+      border-color: rgba(196, 144, 62, 0.25);
+      margin-bottom: 0;
+    }
+    .stanza-tag {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+    .stanza-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #8f5c18;
+      background: rgba(201, 138, 26, 0.13);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .stanza-block.maksud .stanza-label {
+      color: #16655c;
+      background: rgba(30, 116, 105, 0.12);
+    }
+    .stanza-role {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .poem-line {
+      margin-bottom: 8px;
+    }
+    .poem-line:last-child {
+      margin-bottom: 0;
+    }
+    .ms-text {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--ink-main);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .zh-text {
+      font-size: 12.5px;
+      color: var(--ink-sub);
+      margin-top: 2px;
+      line-height: 1.45;
+    }
+    .rhyme-badge {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .rhyme-badge.a {
+      background: var(--rhyme-a-bg);
+      color: var(--rhyme-a);
+    }
+    .rhyme-badge.b {
+      background: var(--rhyme-b-bg);
+      color: var(--rhyme-b);
+    }
+
+    /* Clickable Vocab & Rhyme Highlights */
+    .vocab {
+      display: inline;
+      cursor: pointer;
+      padding: 1px 4px;
+      margin: 0 -1px;
+      border-radius: 5px;
+      background: var(--gold-bg);
+      border-bottom: 1.5px dashed rgba(176, 115, 18, 0.65);
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .vocab:hover,
+    .vocab.selected {
+      background: rgba(217, 154, 38, 0.28);
+      box-shadow: 0 0 0 1.5px rgba(196, 128, 22, 0.45);
+    }
+    .vocab.rhyme-a {
+      color: var(--rhyme-a);
+      font-weight: 700;
+      background: var(--rhyme-a-bg);
+      border-bottom: 1.5px dashed rgba(184, 83, 42, 0.75);
+    }
+    .vocab.rhyme-b {
+      color: var(--rhyme-b);
+      font-weight: 700;
+      background: var(--rhyme-b-bg);
+      border-bottom: 1.5px dashed rgba(30, 116, 105, 0.75);
+    }
+
+    /* Docked Bottom Vocab Gloss Bar (Always Immediately Visible Without Scrolling!) */
+    .vocab-gloss {
+      flex-shrink: 0;
+      margin: 0;
+      padding: 11px 16px 13px;
+      background: rgba(255, 252, 244, 0.97);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(196, 138, 38, 0.36);
+      box-shadow: 0 -8px 20px rgba(72, 48, 16, 0.09);
+      display: none;
+      animation: glossSlideUp 0.2s ease;
+    }
+    .vocab-gloss.visible {
+      display: block;
+    }
+    @keyframes glossSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .gloss-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .gloss-head-left {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-width: 0;
+    }
+    .gloss-term {
+      font-family: Georgia, serif;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #8b4c14;
+    }
+    .gloss-phonetic {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .gloss-close {
+      appearance: none;
+      border: none;
+      background: rgba(140, 114, 78, 0.14);
+      color: var(--ink-sub);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background 0.16s ease;
+    }
+    .gloss-close:hover {
+      background: rgba(140, 114, 78, 0.26);
+    }
+    .gloss-zh {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-main);
+      margin-bottom: 3px;
+    }
+    .gloss-note {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-sub);
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: absolute;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: calc(100vw - 20px);
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      flex-wrap: nowrap;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(251, 246, 236, 0.88);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.14s ease;
+    }
+    .seg-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .seg-btn:active {
+      transform: scale(0.96);
+    }
+    .seg-btn.active {
+      background: var(--hud-active-bg);
+      color: var(--hud-active-text);
+      font-weight: 600;
+    }
+
+    .jolok-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 234, 178, 0.65);
+      background: var(--action-bg);
+      color: var(--action-text);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 8.5px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .jolok-btn:hover {
+      background: rgba(232, 170, 58, 0.96);
+      box-shadow: 0 8px 22px rgba(214, 152, 46, 0.32);
+    }
+    .jolok-btn:active {
+      transform: scale(0.95);
+    }
+    .jolok-btn.busy {
+      opacity: 0.82;
+    }
+
+    /* Mobile Portrait Layout */
+    @media (max-width: 680px) {
+      .top-bar {
+        padding: max(14px, env(safe-area-inset-top)) 12px 0 12px;
+      }
+      #exit-pure-btn {
+        top: max(14px, env(safe-area-inset-top));
+        right: 12px;
+      }
+      .title-pill {
+        padding: 7px 11px;
+        border-radius: 12px;
+      }
+      .title-main {
+        font-size: 13.5px;
+      }
+      .title-sub {
+        font-size: 10.5px;
+      }
+      .hud-btn {
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+
+      .study-card {
+        top: auto;
+        left: 50%;
+        bottom: calc(max(12px, env(safe-area-inset-bottom)) + 98px);
+        transform: translateX(-50%);
+        transform-origin: bottom center;
+        width: calc(100vw - 20px);
+        max-height: min(46vh, calc(100vh - 186px));
+        border-radius: 16px;
+      }
+      .study-card.closed {
+        transform: translateX(-50%) translateY(14px) scale(0.97);
+      }
+      .card-header {
+        padding: 11px 12px 9px 14px;
+      }
+      .card-body {
+        padding: 8px 14px 12px;
+      }
+      .vocab-gloss {
+        padding: 9px 14px 11px;
+      }
+      .ms-text {
+        font-size: 13.5px;
+      }
+      .zh-text {
+        font-size: 12px;
+      }
+      .bottom-dock {
+        bottom: max(10px, env(safe-area-inset-bottom));
+        gap: 6px;
+        flex-direction: column;
+        width: calc(100vw - 16px);
+      }
+      .seg-btn {
+        padding: 6.5px 9px;
+        font-size: 11.5px;
+      }
+      .jolok-btn {
+        padding: 7.5px 12px;
+        font-size: 11.5px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene-canvas" aria-label="Pantun Buah Cempedak 3D 微缩场景"></canvas>
+
+  <div id="loading-veil">
+    <div class="loader-ring"></div>
+    <div class="loader-text">正在布置马来甘榜清晨与篱外尖蜜拉…</div>
+  </div>
+
+  <div id="jolok-toast" role="status" aria-live="polite"></div>
+
+  <button id="exit-pure-btn" type="button" aria-label="退出纯净视角">显示界面</button>
+
+  <div class="hud-layer" id="hud-layer">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="title-pill">
+        <div class="title-main">Pantun: Buah Cempedak</div>
+        <div class="title-sub">篱外尖蜜拉 · 马来传统四行诗</div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-study" class="hud-btn" type="button" aria-expanded="false">研习卡片</button>
+        <button id="btn-pure" class="hud-btn" type="button">纯净视角</button>
+      </div>
+    </header>
+
+    <!-- Bilingual Study Card (Flex column: pinned header + scrollable body + docked bottom gloss) -->
+    <aside id="study-card" class="study-card closed" aria-label="Pantun 双语研习卡片">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span class="card-kicker">Pantun Melayu · 传统四行诗</span>
+          <h2 class="card-heading">《篱外尖蜜拉》韵律与词义</h2>
+        </div>
+        <button id="btn-close-card" class="card-close" type="button" aria-label="关闭研习卡片">×</button>
+      </div>
+
+      <div class="card-body" id="card-body">
+        <div class="rhyme-bar">
+          <span>ABAB 韵脚：</span>
+          <span class="rhyme-chip a">A · -ar</span>
+          <span class="rhyme-chip b">B · -kan</span>
+          <span class="hint-tip">点击虚线词条看释义</span>
+        </div>
+
+        <!-- Pembayang -->
+        <section class="stanza-block pembayang">
+          <div class="stanza-tag">
+            <span class="stanza-label">Pembayang · 意象起兴</span>
+            <span class="stanza-role">前两行借景起兴</span>
+          </div>
+
+          <div class="poem-line">
+            <div class="ms-text">
+              <span>
+                <span class="vocab" data-key="buah-cempedak" role="button" tabindex="0">Buah cempedak</span>
+                di luar
+                <span class="vocab rhyme-a" data-key="pagar" role="button" tabindex="0">pagar</span>,
+              </span>
+              <span class="rhyme-badge a">A</span>
+            </div>
+            <div class="zh-text">尖蜜拉果垂在竹篱外，</div>
+          </div>
+
+          <div class="poem-line">
+            <div class="ms-text">
+              <span>
+                Ambil
+                <span class="vocab" data-key="galah" role="button" tabindex="0">galah</span>
+                tolong
+                <span class="vocab rhyme-b" data-key="jolokkan" role="button" tabindex="0">jolokkan</span>;
+              </span>
+              <span class="rhyme-badge b">B</span>
+            </div>
+            <div class="zh-text">拿根长竹竿请帮我捅下来；</div>
+          </div>
+        </section>
+
+        <!-- Maksud -->
+        <section class="stanza-block maksud">
+          <div class="stanza-tag">
+            <span class="stanza-label">Maksud · 主题点题</span>
+            <span class="stanza-role">后两行点明主旨</span>
+          </div>
+
+          <div class="poem-line">
+            <div class="ms-text">
+              <span>
+                Saya
+                <span class="vocab" data-key="budak" role="button" tabindex="0">budak</span>
+                baru
+                <span class="vocab rhyme-a" data-key="belajar" role="button" tabindex="0">belajar</span>,
+              </span>
+              <span class="rhyme-badge a">A</span>
+            </div>
+            <div class="zh-text">我还是个初学的孩子，</div>
+          </div>
+
+          <div class="poem-line">
+            <div class="ms-text">
+              <span>
+                Kalau
+                <span class="vocab" data-key="salah" role="button" tabindex="0">salah</span>
+                tolong
+                <span class="vocab rhyme-b" data-key="tunjukkan" role="button" tabindex="0">tunjukkan</span>.
+              </span>
+              <span class="rhyme-badge b">B</span>
+            </div>
+            <div class="zh-text">若有错漏请多多指教。</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Docked Bottom Vocab Gloss Bar -->
+      <div id="vocab-gloss" class="vocab-gloss" aria-live="polite">
+        <div class="gloss-top">
+          <div class="gloss-head-left">
+            <span id="gloss-term" class="gloss-term"></span>
+            <span id="gloss-phonetic" class="gloss-phonetic"></span>
+          </div>
+          <button id="btn-close-gloss" class="gloss-close" type="button" aria-label="收起释义">×</button>
+        </div>
+        <div id="gloss-zh" class="gloss-zh"></div>
+        <div id="gloss-note" class="gloss-note"></div>
+      </div>
+    </aside>
+
+    <!-- Bottom Controls: 4 Camera Presets + 2 Time-of-Day + Jolok Interactive Action -->
+    <nav class="bottom-dock" aria-label="镜头、时段与互动控制">
+      <div class="dock-row">
+        <div class="pill-group" role="group" aria-label="镜头视角">
+          <button class="seg-btn cam-btn active" data-cam="panorama" type="button">果园全景</button>
+          <button class="seg-btn cam-btn" data-cam="fruit" type="button">篱外金果</button>
+          <button class="seg-btn cam-btn" data-cam="galah" type="button">长竿特写</button>
+          <button class="seg-btn cam-btn" data-cam="reader" type="button">屋前读书</button>
+        </div>
+      </div>
+
+      <div class="dock-row">
+        <div class="pill-group" role="group" aria-label="时段氛围">
+          <button class="seg-btn time-btn active" data-time="morning" type="button">甘榜晨光</button>
+          <button class="seg-btn time-btn" data-time="dusk" type="button">黄昏灯火</button>
+        </div>
+        <button id="btn-jolok" class="jolok-btn" type="button">Jolok! 捅果子</button>
+      </div>
+    </nav>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    window.onerror = function (msg) {
+      if (typeof msg === 'string' && msg.indexOf('Script error') !== -1) return true;
+      return false;
+    };
+
+    // =========================================================================
+    // 1. VOCABULARY DICTIONARY
+    // =========================================================================
+    const VOCAB_DATA = {
+      'buah-cempedak': {
+        term: 'buah cempedak',
+        phonetic: 'bu-ah cem-pe-dak',
+        zh: '尖蜜拉果（小菠萝蜜）',
+        note: '东南亚甘榜常见热带果树所结的果实，外皮金黄带青绿、布满细密钝刺凸起，成熟时果香浓郁。果实越过篱笆垂在外侧，构成极具生活气息的起兴画面。'
+      },
+      'pagar': {
+        term: 'pagar',
+        phonetic: 'pa-gar',
+        zh: '篱笆、竹栅栏',
+        note: '马来乡村（kampung）庭院常见的手工竹编矮篱，界定院落却不隔绝邻里；与第三行 belajar 构成 A 韵（-ar）。'
+      },
+      'galah': {
+        term: 'galah',
+        phonetic: 'ga-lah',
+        zh: '长竹竿、采果竿',
+        note: '南洋农家用整根细长竹子做成的长竿，竿头常带小叉或刻槽，专门用来捅采高枝或探出篱外的熟果。'
+      },
+      'jolokkan': {
+        term: 'jolokkan',
+        phonetic: 'jo-lok-kan',
+        zh: '请帮我捅下来',
+        note: '词根 jolok 意为“用长竿捅/勾”，后缀 -kan 带“替某人做”的委婉祈使语气；与第四行 tunjukkan 构成 B 韵（-kan）。'
+      },
+      'budak': {
+        term: 'budak',
+        phonetic: 'bu-dak',
+        zh: '孩子、少年（马来语）',
+        note: '语义辨析：在马来语中 budak 指“孩子/年轻人”（如 budak sekolah 学生），诗中用来自谦“初学晚辈”；而在印尼语中 budak 意为“奴隶”，两地词义截然不同。'
+      },
+      'belajar': {
+        term: 'belajar',
+        phonetic: 'be-la-jar',
+        zh: '学习、求学',
+        note: '由词根 ajar（教导）加前缀 bel- 构成。前两行“请人拿竿相助”恰与后两行“虚心求教”相呼应，与第一行 pagar 押 A 韵（-ar）。'
+      },
+      'salah': {
+        term: 'salah',
+        phonetic: 'sa-lah',
+        zh: '错误、疏漏、不对',
+        note: '指学业或言行上的差错。马来文化重视谦逊礼让（merendah diri），开场白或拜师请教时常吟诵此诗以示谦虚。'
+      },
+      'tunjukkan': {
+        term: 'tunjukkan',
+        phonetic: 'tun-juk-kan',
+        zh: '请指教、请指点',
+        note: '词根 tunjuk 意为“指出、示范”，后缀 -kan 表示“请为我指明并纠正”；与第二行 jolokkan 严密押 B 韵（-kan）。'
+      }
+    };
+
+    // =========================================================================
+    // 2. NOISE & PROCEDURAL PBR CANVAS TEXTURE GENERATORS (ANTI-PLASTIC)
+    // =========================================================================
+    function createNoise2D(seed = 4099) {
+      let s = seed >>> 0;
+      const rand = () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+      const perm = new Uint8Array(512);
+      const p = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) p[i] = i;
+      for (let i = 255; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        const t = p[i]; p[i] = p[j]; p[j] = t;
+      }
+      for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+
+      const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+      const lerp = (a, b, t) => a + t * (b - a);
+      const grad = (h, x, y) => {
+        const g = h & 7;
+        const u = g < 4 ? x : y;
+        const v = g < 4 ? y : x;
+        return ((g & 1) ? -u : u) + ((g & 2) ? -2.0 * v : 2.0 * v);
+      };
+
+      return function noise(x, y) {
+        const X = Math.floor(x) & 255;
+        const Y = Math.floor(y) & 255;
+        const xf = x - Math.floor(x);
+        const yf = y - Math.floor(y);
+        const u = fade(xf);
+        const v = fade(yf);
+        const aa = perm[perm[X] + Y];
+        const ab = perm[perm[X] + Y + 1];
+        const ba = perm[perm[X + 1] + Y];
+        const bb = perm[perm[X + 1] + Y + 1];
+        const x1 = lerp(grad(aa, xf, yf), grad(ba, xf - 1, yf), u);
+        const x2 = lerp(grad(ab, xf, yf - 1), grad(bb, xf - 1, yf - 1), u);
+        return lerp(x1, x2, v) * 0.5 + 0.5;
+      };
+    }
+
+    const noise2D = createNoise2D(7719);
+    function fbm(x, y, octaves = 4) {
+      let val = 0, amp = 0.5, freq = 1;
+      for (let i = 0; i < octaves; i++) {
+        val += amp * noise2D(x * freq, y * freq);
+        freq *= 2.03;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    function makeCanvasTex(canvas, isColor = true, repeatX = 1, repeatY = 1) {
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.anisotropy = 4;
+      if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // 2a. Grass & Damp Kampung Earth PBR (multi-scale organic grain, subtle thatch & matte roughness)
+    function createGroundPBR() {
+      const size = 512;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      const cRough = document.createElement('canvas');
+      cDiff.width = cBump.width = cRough.width = size;
+      cDiff.height = cBump.height = cRough.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const rCtx = cRough.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const n1 = fbm(x * 0.028, y * 0.028, 4);
+          const n2 = fbm(x * 0.12 + 17.3, y * 0.12 + 9.1, 3);
+          const fine = noise2D(x * 0.58 + 13, y * 0.58 + 29);
+          const grit = noise2D(x * 1.45 + 41, y * 1.45 + 7);
+          const h = n1 * 0.42 + n2 * 0.28 + fine * 0.18 + grit * 0.12;
+
+          // Subtle warm-dry vs cool-mossy tonal shift so vertex-colored grass feels organic, never flat
+          const warmShift = (n2 - 0.5) * 26 + (grit - 0.5) * 18;
+          const v = 174 + (h - 0.5) * 96;
+          dImg.data[i]     = Math.min(255, Math.max(0, Math.floor(v + 6 + warmShift * 0.7)));
+          dImg.data[i + 1] = Math.min(255, Math.max(0, Math.floor(v + 8 - warmShift * 0.25)));
+          dImg.data[i + 2] = Math.min(255, Math.max(0, Math.floor(v - 12 - warmShift * 0.45)));
+          dImg.data[i + 3] = 255;
+
+          const bv = Math.min(255, Math.max(0, Math.floor(h * 255)));
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+
+          // High matte roughness (0.86 - 0.99)
+          const rv = Math.min(252, Math.max(218, Math.floor(236 + (0.5 - fine) * 32)));
+          rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = rv;
+          rImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+
+      // Subtle micro grass-blade & dry-straw strokes layered on diffuse & bump
+      let seed = 4219;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let s = 0; s < 1400; s++) {
+        const sx = rand() * size;
+        const sy = rand() * size;
+        const len = 3 + rand() * 8;
+        const ang = (rand() - 0.5) * Math.PI;
+        const ex = sx + Math.cos(ang) * len;
+        const ey = sy + Math.sin(ang) * len;
+        const dry = rand() > 0.76;
+        dCtx.strokeStyle = dry ? 'rgba(176,158,108,0.22)' : (rand() > 0.5 ? 'rgba(128,154,96,0.20)' : 'rgba(92,116,68,0.18)');
+        dCtx.lineWidth = 0.8 + rand() * 1.1;
+        dCtx.beginPath();
+        dCtx.moveTo(sx, sy);
+        dCtx.lineTo(ex, ey);
+        dCtx.stroke();
+
+        bCtx.strokeStyle = dry ? 'rgba(235,235,235,0.28)' : 'rgba(195,195,195,0.22)';
+        bCtx.lineWidth = 1.0;
+        bCtx.beginPath();
+        bCtx.moveTo(sx, sy);
+        bCtx.lineTo(ex, ey);
+        bCtx.stroke();
+      }
+
+      return {
+        map: makeCanvasTex(cDiff, true, 11, 11),
+        bumpMap: makeCanvasTex(cBump, false, 11, 11),
+        roughnessMap: makeCanvasTex(cRough, false, 11, 11)
+      };
+    }
+
+    // 2b. Cempedak Skin PBR (Golden-to-olive gradient + dense blunt polygonal bumps!)
+    function createCempedakPBR() {
+      const size = 512;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      const cRough = document.createElement('canvas');
+      cDiff.width = cBump.width = cRough.width = size;
+      cDiff.height = cBump.height = cRough.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const rCtx = cRough.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+
+      const cellsX = 24;
+      const cellsY = 30;
+
+      for (let y = 0; y < size; y++) {
+        const v = y / size; // 0 = top stem crown, 1 = bottom tip
+        for (let x = 0; x < size; x++) {
+          const u = x / size;
+          const i = (y * size + x) * 4;
+
+          // Hexagonal staggered cellular grid for blunt cempedak tubercles
+          const gy = v * cellsY;
+          const row = Math.floor(gy);
+          const gx = u * cellsX + (row % 2) * 0.5;
+          const col = Math.floor(gx);
+          const fx = gx - col - 0.5;
+          const fy = gy - row - 0.5;
+
+          // Slight organic jitter per cell
+          const jx = (noise2D(col * 3.17, row * 5.23) - 0.5) * 0.22;
+          const jy = (noise2D(col * 7.13 + 19, row * 2.91 + 7) - 0.5) * 0.22;
+          const dist = Math.hypot(fx - jx, fy - jy);
+
+          // Blunt conical-dome bump profile: raised plateau with dark groove around perimeter
+          const bump = Math.max(0, 1.0 - dist * 1.95);
+          const knob = Math.pow(bump, 0.72);
+          const groove = Math.max(0, Math.min(1, (dist - 0.34) * 3.2));
+
+          // Vertical color ripening gradient: olive-green near stem -> warm golden-ochre belly -> toasted amber tip
+          const ripeness = Math.sin(v * Math.PI);
+          const patch = fbm(u * 6.5 + 2.1, v * 6.5 + 4.3, 3);
+          const greenMix = Math.max(0, 1.0 - Math.min(1, v * 2.35)) * 0.78 + (1.0 - ripeness) * 0.25 + (patch - 0.5) * 0.22;
+          const gK = Math.max(0, Math.min(1, greenMix));
+
+          // Golden-yellow ripe skin RGB (restrained natural, not neon candy yellow)
+          const ripeR = 216, ripeG = 168, ripeB = 54;
+          // Olive-green unripe crown RGB
+          const grnR  = 112, grnG  = 136, grnB  = 52;
+
+          let r = ripeR * (1 - gK) + grnR * gK;
+          let g = ripeG * (1 - gK) + grnG * gK;
+          let b = ripeB * (1 - gK) + grnB * gK;
+
+          // Darken crevices between bumps, slightly warm-tan the blunt tips (typical cempedak oxidation)
+          const tipSpeck = knob > 0.78 ? (knob - 0.78) * 1.6 : 0;
+          r = r * (1.0 - groove * 0.42) - tipSpeck * 44;
+          g = g * (1.0 - groove * 0.45) - tipSpeck * 58;
+          b = b * (1.0 - groove * 0.48) - tipSpeck * 34;
+
+          const micro = (noise2D(x * 0.45, y * 0.45) - 0.5) * 14;
+          dImg.data[i]     = Math.max(0, Math.min(255, Math.floor(r + micro)));
+          dImg.data[i + 1] = Math.max(0, Math.min(255, Math.floor(g + micro)));
+          dImg.data[i + 2] = Math.max(0, Math.min(255, Math.floor(b + micro)));
+          dImg.data[i + 3] = 255;
+
+          const bv = Math.max(0, Math.min(255, Math.floor(28 + knob * 222)));
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+
+          // High roughness everywhere (0.80 - 0.96), rougher in crevices
+          const rv = Math.floor(204 + groove * 44);
+          rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = rv;
+          rImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 1, 1),
+        bumpMap: makeCanvasTex(cBump, false, 1, 1),
+        roughnessMap: makeCanvasTex(cRough, false, 1, 1)
+      };
+    }
+
+    // 2c. Tropical Tree Bark PBR (Furrowed bark + subtle moss flecks)
+    function createBarkPBR() {
+      const size = 256;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cDiff.width = cBump.width = size;
+      cDiff.height = cBump.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const ridge = fbm(x * 0.14, y * 0.032, 4);
+          const crack = Math.pow(ridge, 1.45);
+          const moss = fbm(x * 0.045 + 19, y * 0.045 + 9, 3);
+          const mossMask = moss > 0.64 ? (moss - 0.64) * 2.1 : 0;
+
+          let r = 74 + crack * 56;
+          let g = 60 + crack * 44;
+          let b = 46 + crack * 32;
+          if (mossMask > 0) {
+            r = r * (1 - mossMask) + 74 * mossMask;
+            g = g * (1 - mossMask) + 98 * mossMask;
+            b = b * (1 - mossMask) + 52 * mossMask;
+          }
+          dImg.data[i] = Math.min(255, Math.floor(r));
+          dImg.data[i + 1] = Math.min(255, Math.floor(g));
+          dImg.data[i + 2] = Math.min(255, Math.floor(b));
+          dImg.data[i + 3] = 255;
+
+          const bv = Math.floor(20 + crack * 225);
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 2, 4),
+        bumpMap: makeCanvasTex(cBump, false, 2, 4)
+      };
+    }
+
+    // 2d. Weathered Bamboo PBR (for Fence & Long Galah Pole)
+    function createBambooPBR(warmTint = false) {
+      const size = 256;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cDiff.width = cBump.width = size;
+      cDiff.height = cBump.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        const v = y / size;
+        const nodeDist = Math.min(
+          Math.abs(v - 0.25),
+          Math.abs(v - 0.58),
+          Math.abs(v - 0.88)
+        );
+        const nodeRing = nodeDist < 0.022 ? (1.0 - nodeDist / 0.022) : 0;
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const fiber = noise2D(x * 0.42, y * 0.04);
+          const weather = fbm(x * 0.06 + 5, y * 0.06 + 3, 3);
+          const baseR = warmTint ? 168 : 148;
+          const baseG = warmTint ? 142 : 132;
+          const baseB = warmTint ? 84  : 82;
+
+          let r = baseR + (fiber - 0.5) * 32 + (weather - 0.5) * 28 - nodeRing * 48;
+          let g = baseG + (fiber - 0.5) * 28 + (weather - 0.5) * 24 - nodeRing * 42;
+          let b = baseB + (fiber - 0.5) * 18 + (weather - 0.5) * 16 - nodeRing * 28;
+
+          dImg.data[i] = Math.max(0, Math.min(255, Math.floor(r)));
+          dImg.data[i + 1] = Math.max(0, Math.min(255, Math.floor(g)));
+          dImg.data[i + 2] = Math.max(0, Math.min(255, Math.floor(b)));
+          dImg.data[i + 3] = 255;
+
+          const bv = Math.min(255, Math.floor(110 + fiber * 60 + nodeRing * 85));
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 1, 2),
+        bumpMap: makeCanvasTex(cBump, false, 1, 2)
+      };
+    }
+
+    // 2e. Kampung Timber Planks PBR (for Malay Stilt House)
+    function createKampungWoodPBR(dark = false) {
+      const size = 256;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cDiff.width = cBump.width = size;
+      cDiff.height = cBump.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      const planks = 7;
+      const bR = dark ? 76 : 112;
+      const bG = dark ? 52 : 78;
+      const bB = dark ? 36 : 52;
+
+      for (let y = 0; y < size; y++) {
+        const pIdx = Math.floor((y / size) * planks);
+        const pFrac = ((y / size) * planks) % 1;
+        const seam = pFrac < 0.04 || pFrac > 0.96 ? 1 : 0;
+        const pTint = ((pIdx * 29) % 9 - 4) * 3.2;
+
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const grain = fbm(x * 0.03 + pIdx * 3.1, y * 0.25, 3);
+          let r = bR + (grain - 0.5) * 40 + pTint;
+          let g = bG + (grain - 0.5) * 30 + pTint * 0.7;
+          let b = bB + (grain - 0.5) * 20 + pTint * 0.5;
+          if (seam) { r *= 0.4; g *= 0.4; b *= 0.4; }
+          dImg.data[i] = Math.max(0, Math.min(255, Math.floor(r)));
+          dImg.data[i + 1] = Math.max(0, Math.min(255, Math.floor(g)));
+          dImg.data[i + 2] = Math.max(0, Math.min(255, Math.floor(b)));
+          dImg.data[i + 3] = 255;
+
+          const bv = seam ? 25 : Math.floor(95 + grain * 140);
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 2, 2),
+        bumpMap: makeCanvasTex(cBump, false, 2, 2)
+      };
+    }
+
+    // 2f. Weathered Attap / Terracotta Roof Shingle PBR
+    function createRoofPBR() {
+      const size = 256;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cDiff.width = cBump.width = size;
+      cDiff.height = cBump.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        const row = Math.floor((y / size) * 14);
+        const rf = ((y / size) * 14) % 1;
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const col = Math.floor(((x / size) * 12) + (row % 2) * 0.5);
+          const cf = (((x / size) * 12) + (row % 2) * 0.5) % 1;
+          const edge = (rf < 0.08 || cf < 0.06) ? 1 : 0;
+          const n = fbm(x * 0.08 + col, y * 0.08 + row, 3);
+          const varTile = ((col * 17 + row * 31) % 7 - 3) * 4;
+
+          let r = 116 + varTile + (n - 0.5) * 32;
+          let g = 64 + varTile * 0.7 + (n - 0.5) * 24;
+          let b = 46 + varTile * 0.5 + (n - 0.5) * 18;
+          if (edge) { r *= 0.55; g *= 0.55; b *= 0.55; }
+
+          dImg.data[i] = Math.max(0, Math.min(255, Math.floor(r)));
+          dImg.data[i + 1] = Math.max(0, Math.min(255, Math.floor(g)));
+          dImg.data[i + 2] = Math.max(0, Math.min(255, Math.floor(b)));
+          dImg.data[i + 3] = 255;
+
+          const bv = edge ? 35 : Math.floor(110 + rf * 110 + n * 30);
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 3, 2),
+        bumpMap: makeCanvasTex(cBump, false, 3, 2)
+      };
+    }
+
+    // 2g. Woven Rattan Basket PBR
+    function createRattanPBR() {
+      const size = 256;
+      const cDiff = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cDiff.width = cBump.width = size;
+      cDiff.height = cBump.height = size;
+      const dCtx = cDiff.getContext('2d');
+      const bCtx = cBump.getContext('2d');
+      const dImg = dCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      const freq = 16;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const u = (x / size) * freq;
+          const v = (y / size) * freq;
+          const cu = Math.floor(u), cv = Math.floor(v);
+          const fu = u - cu, fv = v - cv;
+          const horiz = (cu + cv) % 2 === 0;
+          const arch = horiz ? Math.sin(fu * Math.PI) * (1 - Math.abs(fv - 0.5) * 1.1)
+                             : Math.sin(fv * Math.PI) * (1 - Math.abs(fu - 0.5) * 1.1);
+          const n = noise2D(x * 0.35, y * 0.35);
+          const shade = Math.max(0.25, Math.min(1.0, arch * 0.85 + 0.2));
+
+          dImg.data[i]     = Math.floor((176 + (n - 0.5) * 26) * shade);
+          dImg.data[i + 1] = Math.floor((134 + (n - 0.5) * 22) * shade);
+          dImg.data[i + 2] = Math.floor((76  + (n - 0.5) * 16) * shade);
+          dImg.data[i + 3] = 255;
+
+          const bv = Math.floor(shade * 245);
+          bImg.data[i] = bImg.data[i + 1] = bImg.data[i + 2] = bv;
+          bImg.data[i + 3] = 255;
+        }
+      }
+      dCtx.putImageData(dImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+      return {
+        map: makeCanvasTex(cDiff, true, 3, 2),
+        bumpMap: makeCanvasTex(cBump, false, 3, 2)
+      };
+    }
+
+    // 2h. Open Book Page Texture
+    function createBookPageTex() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 192;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f4ebd4';
+      ctx.fillRect(0, 0, 256, 192);
+      // Center spine crease
+      const g = ctx.createLinearGradient(118, 0, 138, 0);
+      g.addColorStop(0, 'rgba(90,68,42,0)');
+      g.addColorStop(0.5, 'rgba(90,68,42,0.28)');
+      g.addColorStop(1, 'rgba(90,68,42,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(116, 0, 24, 192);
+      // Subtle ruled script lines
+      ctx.fillStyle = 'rgba(72, 54, 36, 0.45)';
+      for (let row = 0; row < 8; row++) {
+        const y = 32 + row * 17;
+        ctx.fillRect(22, y, 76 - (row % 3) * 14, 3);
+        ctx.fillRect(148, y, 80 - ((row + 1) % 3) * 16, 3);
+      }
+      return makeCanvasTex(c, true, 1, 1);
+    }
+
+    // 2i. Soft Glow & Mist & Dappled Sun Textures
+    function createRadialSoftTex(stops) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+      stops.forEach(([pos, col]) => g.addColorStop(pos, col));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createMistTex() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 64, 8, 128, 64, 120);
+      g.addColorStop(0.0, 'rgba(244, 248, 242, 0.42)');
+      g.addColorStop(0.5, 'rgba(232, 240, 236, 0.18)');
+      g.addColorStop(1.0, 'rgba(232, 240, 236, 0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 3. THREE.JS RENDERER, SCENE, CAMERA & SAFE ORBIT CONTROLS
+    // =========================================================================
+    const canvas = document.getElementById('scene-canvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.98;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xcbdcd4, 0.022);
+
+    const isPortrait = () => window.innerWidth < window.innerHeight;
+    const camera = new THREE.PerspectiveCamera(
+      isPortrait() ? 52 : 42,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      200
+    );
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.068;
+    controls.enablePan = false;
+    controls.minDistance = 2.35;
+    controls.maxDistance = 13.2;
+    controls.minPolarAngle = 0.28;
+    controls.maxPolarAngle = Math.PI * 0.478; // Strictly above ground — never clips underground!
+    // Keep horizontal orbit within front diorama arc (~±60° around front view, covering all 4 presets)
+    // so dragging never swings behind the stilt house roof or inside the bamboo fence
+    controls.minAzimuthAngle = -Math.PI * 0.32; // -57.6° (plenty of room past 屋前读书 at -37°)
+    controls.maxAzimuthAngle =  Math.PI * 0.34; // +61.2° (plenty of room past 长竿特写 at +45°)
+
+    const CAM_PRESETS = {
+      panorama: {
+        pos: new THREE.Vector3(3.4, 3.25, 7.35),
+        target: new THREE.Vector3(0.15, 1.65, 0.25),
+        posMobile: new THREE.Vector3(3.8, 3.55, 8.95),
+        targetMobile: new THREE.Vector3(0.05, 1.65, 0.35)
+      },
+      fruit: {
+        pos: new THREE.Vector3(1.55, 2.55, 3.55),
+        target: new THREE.Vector3(0.32, 2.28, 0.92),
+        posMobile: new THREE.Vector3(1.75, 2.62, 4.15),
+        targetMobile: new THREE.Vector3(0.32, 2.25, 0.92)
+      },
+      galah: {
+        pos: new THREE.Vector3(3.45, 1.92, 3.72),
+        target: new THREE.Vector3(0.75, 1.55, 1.05),
+        posMobile: new THREE.Vector3(4.05, 2.05, 4.35),
+        targetMobile: new THREE.Vector3(0.75, 1.55, 1.05)
+      },
+      reader: {
+        pos: new THREE.Vector3(-2.65, 1.62, 4.35),
+        target: new THREE.Vector3(-0.35, 1.15, 1.32),
+        posMobile: new THREE.Vector3(-3.05, 1.72, 5.15),
+        targetMobile: new THREE.Vector3(-0.35, 1.15, 1.32)
+      }
+    };
+
+    const initP = CAM_PRESETS.panorama;
+    camera.position.copy(isPortrait() ? initP.posMobile : initP.pos);
+    controls.target.copy(isPortrait() ? initP.targetMobile : initP.target);
+    controls.update();
+
+    let camAnim = null;
+    controls.addEventListener('start', () => { camAnim = null; });
+
+    function moveCameraTo(key) {
+      const p = CAM_PRESETS[key];
+      if (!p) return;
+      camAnim = {
+        startPos: camera.position.clone(),
+        startTarget: controls.target.clone(),
+        goalPos: (isPortrait() ? p.posMobile : p.pos).clone(),
+        goalTarget: (isPortrait() ? p.targetMobile : p.target).clone(),
+        t: 0,
+        duration: 1.1
+      };
+    }
+
+    // =========================================================================
+    // 4. LIGHTING RIG (Natural Restrained Kampung Morning vs Warm Dusk)
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xcbe2ef, 0x6b704e, 0.76);
+    scene.add(hemiLight);
+
+    const ambientLight = new THREE.AmbientLight(0xf6efe0, 0.28);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffe9c2, 2.05);
+    sunLight.position.set(11, 14, 9);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 42;
+    sunLight.shadow.camera.left = -10;
+    sunLight.shadow.camera.right = 10;
+    sunLight.shadow.camera.top = 10;
+    sunLight.shadow.camera.bottom = -10;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.024;
+    scene.add(sunLight);
+
+    const fillRimLight = new THREE.DirectionalLight(0xa5c8d8, 0.42);
+    fillRimLight.position.set(-10, 7, -8);
+    scene.add(fillRimLight);
+
+    // =========================================================================
+    // 5. SKY DOME SHADER (Misty Kampung Morning <-> Warm Dusk Twilight)
+    // =========================================================================
+    const skyUniforms = {
+      uDusk: { value: 0.0 },
+      uTime: { value: 0.0 },
+      uSunDir: { value: new THREE.Vector3(0.54, 0.46, 0.58).normalize() },
+      uDuskSunDir: { value: new THREE.Vector3(-0.68, 0.14, -0.72).normalize() }
+    };
+
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uDusk;
+        uniform float uTime;
+        uniform vec3 uSunDir;
+        uniform vec3 uDuskSunDir;
+        varying vec3 vWorldPos;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        void main() {
+          vec3 dir = normalize(vWorldPos);
+          float h = clamp(dir.y, 0.0, 1.0);
+
+          // Restrained misty morning tropical sky (never oversaturated)
+          vec3 mZenith  = vec3(0.42, 0.65, 0.78);
+          vec3 mMid     = vec3(0.69, 0.82, 0.84);
+          vec3 mHorizon = vec3(0.93, 0.90, 0.80);
+          vec3 morningCol = mix(mHorizon, mMid, smoothstep(0.0, 0.28, h));
+          morningCol = mix(morningCol, mZenith, smoothstep(0.24, 0.82, h));
+          float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+          morningCol += vec3(1.0, 0.91, 0.74) * pow(sunDot, 12.0) * 0.32;
+          morningCol += vec3(1.0, 0.96, 0.86) * smoothstep(0.996, 0.999, sunDot) * 0.85;
+
+          // Warm kampung dusk sky (apricot horizon -> dusty plum -> twilight indigo)
+          vec3 dZenith  = vec3(0.11, 0.14, 0.26);
+          vec3 dMid     = vec3(0.32, 0.25, 0.36);
+          vec3 dHorizon = vec3(0.76, 0.44, 0.29);
+          vec3 duskCol = mix(dHorizon, dMid, smoothstep(0.0, 0.26, h));
+          duskCol = mix(duskCol, dZenith, smoothstep(0.22, 0.78, h));
+          float duskDot = max(dot(dir, normalize(uDuskSunDir)), 0.0);
+          duskCol += vec3(0.98, 0.56, 0.28) * pow(duskDot, 8.0) * 0.48;
+
+          if (h > 0.14 && uDusk > 0.15) {
+            vec2 starUv = floor(dir.xz / (dir.y + 0.38) * 88.0);
+            float s = hash(starUv);
+            if (s > 0.9935) {
+              float tw = 0.6 + 0.4 * sin(uTime * 2.0 + s * 55.0);
+              duskCol += vec3(0.95, 0.93, 0.86) * tw * smoothstep(0.14, 0.38, h) * 0.55;
+            }
+          }
+
+          vec3 finalCol = mix(morningCol, duskCol, uDusk);
+          gl_FragColor = vec4(finalCol, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(110, 32, 22), skyMat));
+
+    // =========================================================================
+    // 6. KAMPUNG TERRAIN + FOOTPATH + DISTANT LAYERED MISTY HILLS
+    // =========================================================================
+    function getTerrainHeight(x, z) {
+      const dist = Math.hypot(x, z);
+      const gentleRoll = (fbm(x * 0.12 + 3.2, z * 0.12 + 5.1, 3) - 0.5) * 0.42;
+      // Subtle raised yard inside fence (z < 0) and gently lower grassy path outside fence (z > 0)
+      const yardLift = THREE.MathUtils.clamp(-z * 0.055, -0.08, 0.28);
+      const outerDrop = Math.max(0, (dist - 12.0) * 0.06);
+      return gentleRoll + yardLift - outerDrop;
+    }
+
+    const groundPBR = createGroundPBR();
+    const terrainGeo = new THREE.PlaneGeometry(58, 58, 120, 120);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const tPos = terrainGeo.attributes.position;
+    const tCols = new Float32Array(tPos.count * 3);
+
+    const colMeadowA    = new THREE.Color(0x4f6d3d);
+    const colMeadowB    = new THREE.Color(0x6e8449);
+    const colMeadowDry  = new THREE.Color(0x7c864e);
+    const colPath       = new THREE.Color(0x9a805b);
+    const colPathEdge   = new THREE.Color(0x7b784e);
+    const colDamp       = new THREE.Color(0x425330);
+    const tmpCol        = new THREE.Color();
+
+    function getPathCenterZ(x) {
+      return 1.75 + Math.sin(x * 0.36) * 0.48 + (fbm(x * 0.55 + 4.1, 1.7, 2) - 0.5) * 0.36;
+    }
+
+    for (let i = 0; i < tPos.count; i++) {
+      const x = tPos.getX(i);
+      const z = tPos.getZ(i);
+      const y = getTerrainHeight(x, z);
+      tPos.setY(i, y);
+
+      const n = fbm(x * 0.28 + 8.4, z * 0.28 + 2.3, 3);
+      const nFine = fbm(x * 0.92 + 19.1, z * 0.92 + 6.7, 3);
+      tmpCol.copy(colMeadowA).lerp(colMeadowB, n);
+      tmpCol.lerp(colMeadowDry, THREE.MathUtils.clamp((nFine - 0.42) * 0.72, 0, 0.38));
+
+      // Curved dirt footpath with organic irregular edges (feathered worn-in transition)
+      const pathCenterZ = getPathCenterZ(x);
+      const edgeJitter = (fbm(x * 1.15 + 3.7, z * 1.15 + 11.4, 3) - 0.5) * 0.62
+                       + (noise2D(x * 2.6 + 5.0, z * 2.6 + 9.0) - 0.5) * 0.22;
+      const distPath = Math.abs(z - pathCenterZ) + edgeJitter;
+      const coreMask = THREE.MathUtils.smoothstep(1.0 - (distPath - 0.24) / 0.58, 0, 1);
+      const edgeMask = THREE.MathUtils.smoothstep(1.0 - (distPath - 0.52) / 0.72, 0, 1);
+      tmpCol.lerp(colPathEdge, edgeMask * 0.46);
+      tmpCol.lerp(colPath, coreMask * (0.76 + (nFine - 0.5) * 0.24));
+
+      // Shaded damp earth under the bamboo fence & cempedak trunk
+      const fenceShade = Math.exp(-Math.pow(z / 0.65, 2)) * 0.34;
+      const treeShade = Math.exp(-((x + 1.1) ** 2 + (z + 1.0) ** 2) / 3.8) * 0.38;
+      tmpCol.lerp(colDamp, Math.min(0.68, fenceShade + treeShade));
+
+      tCols[i * 3] = tmpCol.r;
+      tCols[i * 3 + 1] = tmpCol.g;
+      tCols[i * 3 + 2] = tmpCol.b;
+    }
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
+    terrainGeo.computeVertexNormals();
+
+    const terrainMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      map: groundPBR.map,
+      bumpMap: groundPBR.bumpMap,
+      bumpScale: 0.11,
+      roughnessMap: groundPBR.roughnessMap,
+      roughness: 0.96,
+      metalness: 0.0
+    });
+    const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+    terrainMesh.receiveShadow = true;
+    scene.add(terrainMesh);
+
+    // Foreground Instanced Grass Tufts & Path-Edge Pebbles (breaks flat ground, zero perf hit)
+    (function buildForegroundGroundDetails() {
+      // Build a single 3-blade crossed grass tuft geometry
+      const positions = [];
+      const normals = [];
+      const bladeAngles = [0, 1.05, 2.15];
+      const bladeTilts = [0.22, -0.18, 0.26];
+      const bladeHeights = [0.22, 0.17, 0.19];
+      for (let b = 0; b < 3; b++) {
+        const ang = bladeAngles[b];
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const w = 0.026;
+        const h = bladeHeights[b];
+        const tilt = bladeTilts[b];
+        const ox = Math.cos(ang + 1.57) * 0.015;
+        const oz = Math.sin(ang + 1.57) * 0.015;
+        // Base left, base right, mid left, mid right, tip
+        const p0 = [ox - ca * w, 0, oz - sa * w];
+        const p1 = [ox + ca * w, 0, oz + sa * w];
+        const p2 = [ox - ca * w * 0.55 + sa * tilt * 0.08, h * 0.55, oz - sa * w * 0.55 - ca * tilt * 0.08];
+        const p3 = [ox + ca * w * 0.55 + sa * tilt * 0.08, h * 0.55, oz + sa * w * 0.55 - ca * tilt * 0.08];
+        const p4 = [ox + sa * tilt * 0.22, h, oz - ca * tilt * 0.22];
+        const tris = [[p0, p1, p2], [p1, p3, p2], [p2, p3, p4]];
+        for (const tri of tris) {
+          for (const pt of tri) {
+            positions.push(pt[0], pt[1], pt[2]);
+            normals.push(0, 1, 0);
+          }
+        }
+      }
+      const tuftGeo = new THREE.BufferGeometry();
+      tuftGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      tuftGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      tuftGeo.computeVertexNormals();
+
+      const tuftMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.90,
+        metalness: 0.0,
+        side: THREE.DoubleSide
+      });
+
+      let seed = 9137;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+      const tuftTransforms = [];
+      const tuftPalette = [
+        new THREE.Color(0x52713b),
+        new THREE.Color(0x637e42),
+        new THREE.Color(0x74854a),
+        new THREE.Color(0x466335),
+        new THREE.Color(0x838851)
+      ];
+
+      for (let i = 0; i < 420; i++) {
+        // Concentrate in foreground outside fence + along path borders & fence base
+        const gx = (rand() - 0.5) * 12.6;
+        const gz = -0.55 + rand() * 6.2;
+        const pc = getPathCenterZ(gx);
+        const dp = Math.abs(gz - pc);
+
+        // Keep center of dirt footpath & open book area clear; cluster naturally along path edges
+        if (dp < 0.34) continue;
+        if (Math.hypot(gx + 0.44, gz - 1.94) < 0.42) continue; // open book
+        if (Math.hypot(gx - 0.48, gz - 0.98) < 0.48) continue; // rattan basket footprint
+        if (Math.hypot(gx + 0.82, gz - 1.68) < 0.32) continue; // child feet
+
+        const nearEdge = dp >= 0.34 && dp < 0.98;
+        const sc = (nearEdge ? (0.62 + rand() * 0.58) : (0.78 + rand() * 0.72));
+        const col = tuftPalette[Math.floor(rand() * tuftPalette.length)].clone();
+        if (nearEdge && rand() > 0.55) col.lerp(new THREE.Color(0x8a8352), 0.35);
+        tuftTransforms.push({ x: gx, z: gz, sc, rotY: rand() * Math.PI * 2, col });
+        if (tuftTransforms.length >= 260) break;
+      }
+
+      const tuftMesh = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftTransforms.length);
+      tuftMesh.receiveShadow = true;
+      const dummy = new THREE.Object3D();
+      tuftTransforms.forEach((it, idx) => {
+        dummy.position.set(it.x, getTerrainHeight(it.x, it.z) - 0.015, it.z);
+        dummy.rotation.set((rand() - 0.5) * 0.14, it.rotY, (rand() - 0.5) * 0.14);
+        dummy.scale.set(it.sc, it.sc * (0.85 + rand() * 0.35), it.sc);
+        dummy.updateMatrix();
+        tuftMesh.setMatrixAt(idx, dummy.matrix);
+        tuftMesh.setColorAt(idx, it.col);
+      });
+      tuftMesh.instanceMatrix.needsUpdate = true;
+      if (tuftMesh.instanceColor) tuftMesh.instanceColor.needsUpdate = true;
+      scene.add(tuftMesh);
+
+      // Small matte earth pebbles scattered along the footpath borders
+      const pebbleGeo = new THREE.DodecahedronGeometry(0.055, 0);
+      const pebbleMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.94,
+        metalness: 0.0
+      });
+      const pebbleCount = 38;
+      const pebbleMesh = new THREE.InstancedMesh(pebbleGeo, pebbleMat, pebbleCount);
+      pebbleMesh.receiveShadow = true;
+      const pebbleCols = [new THREE.Color(0x7c7464), new THREE.Color(0x8e8068), new THREE.Color(0x696458)];
+      for (let i = 0; i < pebbleCount; i++) {
+        const px = -4.6 + rand() * 9.2;
+        const side = rand() > 0.5 ? 1 : -1;
+        const pz = getPathCenterZ(px) + side * (0.36 + rand() * 0.52);
+        dummy.position.set(px, getTerrainHeight(px, pz) + 0.01, pz);
+        dummy.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+        const s = 0.55 + rand() * 0.95;
+        dummy.scale.set(s * 1.25, s * 0.52, s);
+        dummy.updateMatrix();
+        pebbleMesh.setMatrixAt(i, dummy.matrix);
+        pebbleMesh.setColorAt(i, pebbleCols[i % pebbleCols.length]);
+      }
+      pebbleMesh.instanceMatrix.needsUpdate = true;
+      if (pebbleMesh.instanceColor) pebbleMesh.instanceColor.needsUpdate = true;
+      scene.add(pebbleMesh);
+    })();
+
+    // Distant Layered Misty Hills
+    const hillConfigs = [
+      { x: -16, z: -24, rx: 16, ry: 5.5, rz: 9.5, col: 0x5c7c66 },
+      { x:   4, z: -27, rx: 19, ry: 6.8, rz: 10.5, col: 0x537361 },
+      { x:  22, z: -22, rx: 15, ry: 5.0, rz: 9.0, col: 0x5e7d67 },
+      { x: -28, z: -12, rx: 13, ry: 4.2, rz: 9.0, col: 0x618068 },
+      { x:  28, z:  -9, rx: 14, ry: 4.4, rz: 9.5, col: 0x5c7a66 },
+      { x:  -5, z: -38, rx: 28, ry: 9.2, rz: 12.0, col: 0x6f8c82 }
+    ];
+    const hillMats = [];
+    hillConfigs.forEach((hc, idx) => {
+      const g = new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.55);
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+        const ridge = 0.78 + 0.36 * fbm(vx * 2.2 + idx * 4.3, vz * 2.2 + idx * 2.7, 3);
+        pos.setXYZ(i, vx * hc.rx, vy * hc.ry * ridge, vz * hc.rz);
+      }
+      g.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({
+        color: hc.col,
+        roughness: 0.96,
+        metalness: 0.0
+      });
+      hillMats.push({ mat, dayCol: new THREE.Color(hc.col), duskCol: new THREE.Color(hc.col).multiplyScalar(0.45).lerp(new THREE.Color(0x3a2f44), 0.45) });
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(hc.x, -0.8, hc.z);
+      scene.add(m);
+    });
+
+    // Moving Dappled Morning Sunlight Spots on the Foreground Grass
+    const dappleTex = createRadialSoftTex([
+      [0.0, 'rgba(255, 244, 206, 0.34)'],
+      [0.45, 'rgba(255, 238, 185, 0.14)'],
+      [1.0, 'rgba(255, 238, 185, 0.0)']
+    ]);
+    const dappleMat = new THREE.MeshBasicMaterial({
+      map: dappleTex,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const dapplePatches = [];
+    const dappleSpots = [
+      [-1.4, 2.2, 1.35], [0.2, 2.35, 1.15], [1.7, 2.6, 1.45],
+      [-0.4, 1.15, 0.95], [1.2, 1.25, 1.05], [-2.1, 1.3, 1.1]
+    ];
+    dappleSpots.forEach(([dx, dz, rad], i) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(rad, rad), dappleMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(dx, getTerrainHeight(dx, dz) + 0.035, dz);
+      scene.add(m);
+      dapplePatches.push({ mesh: m, bx: dx, bz: dz, phase: i * 1.3 });
+    });
+
+    // =========================================================================
+    // 7. SHARED PROCEDURAL MATERIALS
+    // =========================================================================
+    const barkPBR     = createBarkPBR();
+    const cempedakPBR = createCempedakPBR();
+    const bambooPBR   = createBambooPBR(false);
+    const galahPBR    = createBambooPBR(true);
+    const woodLightPBR = createKampungWoodPBR(false);
+    const woodDarkPBR  = createKampungWoodPBR(true);
+    const roofPBR     = createRoofPBR();
+    const rattanPBR   = createRattanPBR();
+
+    const barkMat = new THREE.MeshStandardMaterial({
+      map: barkPBR.map,
+      bumpMap: barkPBR.bumpMap,
+      bumpScale: 0.085,
+      roughness: 0.93,
+      metalness: 0.0
+    });
+    const bambooMat = new THREE.MeshStandardMaterial({
+      map: bambooPBR.map,
+      bumpMap: bambooPBR.bumpMap,
+      bumpScale: 0.04,
+      roughness: 0.84,
+      metalness: 0.0
+    });
+    const galahMat = new THREE.MeshStandardMaterial({
+      map: galahPBR.map,
+      bumpMap: galahPBR.bumpMap,
+      bumpScale: 0.04,
+      roughness: 0.80,
+      metalness: 0.0
+    });
+    const rattanTieMat = new THREE.MeshStandardMaterial({
+      color: 0x6f5333,
+      roughness: 0.92,
+      metalness: 0.0
+    });
+    const woodWallMat = new THREE.MeshStandardMaterial({
+      map: woodLightPBR.map,
+      bumpMap: woodLightPBR.bumpMap,
+      bumpScale: 0.05,
+      roughness: 0.88,
+      metalness: 0.0
+    });
+    const woodDarkMat = new THREE.MeshStandardMaterial({
+      map: woodDarkPBR.map,
+      bumpMap: woodDarkPBR.bumpMap,
+      bumpScale: 0.05,
+      roughness: 0.90,
+      metalness: 0.0
+    });
+    const roofMat = new THREE.MeshStandardMaterial({
+      map: roofPBR.map,
+      bumpMap: roofPBR.bumpMap,
+      bumpScale: 0.075,
+      roughness: 0.92,
+      metalness: 0.0
+    });
+    const rattanBasketMat = new THREE.MeshStandardMaterial({
+      map: rattanPBR.map,
+      bumpMap: rattanPBR.bumpMap,
+      bumpScale: 0.055,
+      roughness: 0.88,
+      metalness: 0.0,
+      side: THREE.DoubleSide
+    });
+    const cempedakMat = new THREE.MeshStandardMaterial({
+      map: cempedakPBR.map,
+      bumpMap: cempedakPBR.bumpMap,
+      bumpScale: 0.085,
+      roughnessMap: cempedakPBR.roughnessMap,
+      roughness: 0.86,
+      metalness: 0.0
+    });
+    const cempedakHeroMat = cempedakMat.clone();
+    cempedakHeroMat.emissive = new THREE.Color(0x523608);
+    cempedakHeroMat.emissiveIntensity = 0.05;
+
+    // =========================================================================
+    // 8. BAMBOO FENCE (PAGAR) SPANNING MIDGROUND (z ≈ 0)
+    // =========================================================================
+    const fenceGroup = new THREE.Group();
+    scene.add(fenceGroup);
+
+    const fenceSpan = 13.4;
+    const fenceStartX = -6.7;
+    const fenceZ = (x) => Math.sin(x * 0.25) * 0.18;
+
+    // Sturdy vertical anchor posts
+    for (let px = fenceStartX; px <= 6.8; px += 1.65) {
+      const pz = fenceZ(px);
+      const gy = getTerrainHeight(px, pz);
+      const h = 1.24 + (noise2D(px * 2.1, 1.3) - 0.5) * 0.08;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.06, h, 8), bambooMat);
+      post.position.set(px, gy + h * 0.5 - 0.06, pz);
+      post.rotation.z = (noise2D(px * 3.7, 4.1) - 0.5) * 0.05;
+      post.castShadow = true;
+      post.receiveShadow = true;
+      fenceGroup.add(post);
+    }
+
+    // Twin horizontal bamboo rails
+    [0.36, 0.94].forEach((railH) => {
+      const pts = [];
+      for (let i = 0; i <= 18; i++) {
+        const rx = fenceStartX + (i / 18) * fenceSpan;
+        const rz = fenceZ(rx) + 0.05;
+        pts.push(new THREE.Vector3(rx, getTerrainHeight(rx, rz) + railH, rz));
+      }
+      const rail = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 36, 0.036, 7, false),
+        bambooMat
+      );
+      rail.castShadow = true;
+      rail.receiveShadow = true;
+      fenceGroup.add(rail);
+    });
+
+    // Hand-split vertical bamboo pickets with organic height/tilt/tint variation
+    const picketCount = 46;
+    for (let i = 0; i < picketCount; i++) {
+      const px = fenceStartX + 0.14 + (i / (picketCount - 1)) * (fenceSpan - 0.28);
+      const pz = fenceZ(px) + 0.085;
+      const gy = getTerrainHeight(px, pz);
+      const h = 1.06 + (noise2D(i * 1.9, 6.2) - 0.5) * 0.16;
+      const pGeo = new THREE.CylinderGeometry(0.026, 0.030, h, 6);
+      const picket = new THREE.Mesh(pGeo, bambooMat);
+      picket.position.set(px, gy + h * 0.5 - 0.05, pz);
+      picket.rotation.z = (noise2D(i * 4.3, 2.1) - 0.5) * 0.055;
+      picket.rotation.y = (i * 1.7) % Math.PI;
+      picket.castShadow = true;
+      picket.receiveShadow = true;
+      fenceGroup.add(picket);
+
+      // Rattan lashing knot every 4th picket
+      if (i % 4 === 0) {
+        [0.36, 0.94].forEach((rh) => {
+          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.011, 5, 10), rattanTieMat);
+          tie.position.set(px, gy + rh, pz - 0.02);
+          tie.rotation.y = Math.PI * 0.25;
+          fenceGroup.add(tie);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9. HERO CEMPEDAK TREE (Trunk inside fence -> Boughs & Fruits overhanging OUTSIDE!)
+    // =========================================================================
+    const treeGroup = new THREE.Group();
+    scene.add(treeGroup);
+
+    function createTaperedBranch(points, rStart, rEnd, tSegs = 18, rSegs = 9) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const frames = curve.computeFrenetFrames(tSegs, false);
+      const positions = [], uvs = [], indices = [];
+      for (let i = 0; i <= tSegs; i++) {
+        const u = i / tSegs;
+        const pt = curve.getPointAt(u);
+        const r = THREE.MathUtils.lerp(rStart, rEnd, Math.pow(u, 0.78))
+          + (u < 0.14 ? (0.14 - u) * rStart * 1.4 : 0);
+        const N = frames.normals[i], B = frames.binormals[i];
+        for (let j = 0; j <= rSegs; j++) {
+          const v = j / rSegs;
+          const th = v * Math.PI * 2;
+          const gnarl = 1.0 + Math.sin(th * 3 + u * 8) * 0.06;
+          positions.push(
+            pt.x + (Math.cos(th) * N.x + Math.sin(th) * B.x) * r * gnarl,
+            pt.y + (Math.cos(th) * N.y + Math.sin(th) * B.y) * r * gnarl,
+            pt.z + (Math.cos(th) * N.z + Math.sin(th) * B.z) * r * gnarl
+          );
+          uvs.push(v, u * 2.5);
+        }
+      }
+      const row = rSegs + 1;
+      for (let i = 0; i < tSegs; i++) {
+        for (let j = 0; j < rSegs; j++) {
+          const a = i * row + j, b = a + 1, c = (i + 1) * row + j, d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return { geo, curve };
+    }
+
+    const trunkBaseX = -1.35, trunkBaseZ = -1.45;
+    const trunkBaseY = getTerrainHeight(trunkBaseX, trunkBaseZ) - 0.12;
+
+    // Thick leaning main trunk rooted inside fence, curving gracefully up & forward over the bamboo fence
+    const mainTrunkPts = [
+      new THREE.Vector3(trunkBaseX, trunkBaseY, trunkBaseZ),
+      new THREE.Vector3(-1.12, trunkBaseY + 1.15, -1.05),
+      new THREE.Vector3(-0.62, trunkBaseY + 2.25, -0.35),
+      new THREE.Vector3(-0.08, trunkBaseY + 2.95,  0.42),
+      new THREE.Vector3( 0.55, trunkBaseY + 3.25,  1.05)
+    ];
+    const mainTrunk = createTaperedBranch(mainTrunkPts, 0.34, 0.12, 22, 10);
+    const trunkMesh = new THREE.Mesh(mainTrunk.geo, barkMat);
+    trunkMesh.castShadow = true;
+    trunkMesh.receiveShadow = true;
+    treeGroup.add(trunkMesh);
+
+    // Secondary overhanging fruit bough (reaches out right-forward over fence)
+    const boughRightPts = [
+      new THREE.Vector3(-0.52, trunkBaseY + 2.38, -0.22),
+      new THREE.Vector3( 0.25, trunkBaseY + 2.86,  0.45),
+      new THREE.Vector3( 1.05, trunkBaseY + 2.98,  0.88),
+      new THREE.Vector3( 1.65, trunkBaseY + 3.12,  1.15)
+    ];
+    const boughRight = new THREE.Mesh(createTaperedBranch(boughRightPts, 0.16, 0.055, 16, 8).geo, barkMat);
+    boughRight.castShadow = true;
+    treeGroup.add(boughRight);
+
+    // Secondary canopy bough (arching left-forward)
+    const boughLeftPts = [
+      new THREE.Vector3(-0.78, trunkBaseY + 2.05, -0.58),
+      new THREE.Vector3(-1.45, trunkBaseY + 2.85, -0.15),
+      new THREE.Vector3(-1.85, trunkBaseY + 3.45,  0.52)
+    ];
+    const boughLeft = new THREE.Mesh(createTaperedBranch(boughLeftPts, 0.17, 0.06, 14, 8).geo, barkMat);
+    boughLeft.castShadow = true;
+    treeGroup.add(boughLeft);
+
+    // Upper crown bough (rising behind to create lush kampung silhouette without blocking fruits)
+    const boughTopPts = [
+      new THREE.Vector3(-0.42, trunkBaseY + 2.65, -0.05),
+      new THREE.Vector3(-0.55, trunkBaseY + 3.65, -0.45),
+      new THREE.Vector3(-0.15, trunkBaseY + 4.35, -0.25)
+    ];
+    const boughTop = new THREE.Mesh(createTaperedBranch(boughTopPts, 0.15, 0.05, 14, 8).geo, barkMat);
+    boughTop.castShadow = true;
+    treeGroup.add(boughTop);
+
+    // Multi-layered Botanical Leaf Clusters (NO smooth green balls!)
+    function createLeafSprigGeo() {
+      const positions = [], normals = [], colors = [], indices = [];
+      const colDark = new THREE.Color(0x284d23);
+      const colMid  = new THREE.Color(0x3f6d2e);
+      const colTip  = new THREE.Color(0x6b8f3c);
+      const tmp = new THREE.Color();
+      let vOff = 0;
+
+      // 7 radiating curved elliptic cempedak leaves per sprig
+      const leafSpecs = [
+        { ang: 0.0,  pitch: 0.18, len: 0.52, wid: 0.19, y: 0.02 },
+        { ang: 0.9,  pitch: 0.25, len: 0.48, wid: 0.18, y: 0.05 },
+        { ang: 1.85, pitch: 0.12, len: 0.50, wid: 0.18, y: 0.00 },
+        { ang: 2.8,  pitch: 0.30, len: 0.46, wid: 0.17, y: 0.06 },
+        { ang: 3.75, pitch: 0.15, len: 0.52, wid: 0.19, y: 0.01 },
+        { ang: 4.7,  pitch: 0.26, len: 0.44, wid: 0.16, y: 0.04 },
+        { ang: 5.55, pitch: 0.42, len: 0.40, wid: 0.15, y: 0.09 }
+      ];
+
+      leafSpecs.forEach((ls, lIdx) => {
+        const ca = Math.cos(ls.ang), sa = Math.sin(ls.ang);
+        const dir = new THREE.Vector3(ca, Math.sin(ls.pitch), sa).normalize();
+        const side = new THREE.Vector3(-sa, 0, ca);
+        const up = new THREE.Vector3(0, 1, 0);
+
+        const p0 = new THREE.Vector3(0, ls.y, 0);
+        const p1L = p0.clone().addScaledVector(dir, ls.len * 0.35).addScaledVector(side, -ls.wid * 0.5).addScaledVector(up, 0.03);
+        const p1C = p0.clone().addScaledVector(dir, ls.len * 0.38).addScaledVector(up, 0.015);
+        const p1R = p0.clone().addScaledVector(dir, ls.len * 0.35).addScaledVector(side,  ls.wid * 0.5).addScaledVector(up, 0.03);
+        const p2L = p0.clone().addScaledVector(dir, ls.len * 0.72).addScaledVector(side, -ls.wid * 0.36).addScaledVector(up, -0.01);
+        const p2C = p0.clone().addScaledVector(dir, ls.len * 0.74).addScaledVector(up, -0.025);
+        const p2R = p0.clone().addScaledVector(dir, ls.len * 0.72).addScaledVector(side,  ls.wid * 0.36).addScaledVector(up, -0.01);
+        const p3  = p0.clone().addScaledVector(dir, ls.len).addScaledVector(up, -0.08);
+
+        const pts = [p0, p1L, p1C, p1R, p2L, p2C, p2R, p3];
+        const shadeShift = (lIdx % 3 - 1) * 0.06;
+        pts.forEach((pt, idx) => {
+          positions.push(pt.x, pt.y, pt.z);
+          normals.push(0, 1, 0);
+          if (idx === 0) tmp.copy(colDark);
+          else if (idx <= 3) tmp.copy(colDark).lerp(colMid, 0.65);
+          else if (idx <= 6) tmp.copy(colMid).lerp(colTip, 0.45);
+          else tmp.copy(colTip);
+          tmp.offsetHSL(0, 0, shadeShift);
+          colors.push(tmp.r, tmp.g, tmp.b);
+        });
+
+        indices.push(
+          vOff + 0, vOff + 1, vOff + 2,
+          vOff + 0, vOff + 2, vOff + 3,
+          vOff + 1, vOff + 4, vOff + 2,
+          vOff + 2, vOff + 4, vOff + 5,
+          vOff + 2, vOff + 5, vOff + 3,
+          vOff + 3, vOff + 5, vOff + 6,
+          vOff + 4, vOff + 7, vOff + 5,
+          vOff + 5, vOff + 7, vOff + 6
+        );
+        vOff += 8;
+      });
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const leafSprigGeo = createLeafSprigGeo();
+    const leafMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.78,
+      metalness: 0.0,
+      side: THREE.DoubleSide
+    });
+
+    // Canopy clusters positioned ABOVE and BEHIND the hanging fruits so the golden fruits stay completely unobstructed!
+    const canopyClusters = [];
+    const clusterCoords = [
+      // Upper crown above overhanging branch
+      [ 0.55, 3.68,  0.95, 1.35],
+      [ 1.35, 3.45,  1.05, 1.22],
+      [ 1.78, 3.28,  1.25, 1.05],
+      [-0.15, 3.72,  0.55, 1.42],
+      [ 0.92, 3.85,  0.35, 1.38],
+      // Left & back lush canopy
+      [-1.15, 3.52,  0.35, 1.45],
+      [-1.85, 3.55,  0.58, 1.32],
+      [-2.15, 3.15,  0.15, 1.18],
+      [-1.45, 3.95, -0.35, 1.48],
+      [-0.55, 4.35, -0.32, 1.55],
+      [ 0.25, 4.25, -0.28, 1.42],
+      [-0.15, 4.55,  0.18, 1.36],
+      [-1.02, 3.25, -0.95, 1.28],
+      [ 0.78, 3.45, -0.65, 1.25],
+      [ 1.55, 3.22,  0.22, 1.15]
+    ];
+
+    clusterCoords.forEach(([cx, cy, cz, sc], idx) => {
+      const grp = new THREE.Group();
+      grp.position.set(cx, trunkBaseY + cy, cz);
+      // Stack 2-3 rotated sprigs for rich depth & light/shadow layering
+      for (let k = 0; k < 3; k++) {
+        const sprig = new THREE.Mesh(leafSprigGeo, leafMat);
+        sprig.rotation.set(
+          (k - 1) * 0.26 + ((idx * 13) % 5 - 2) * 0.08,
+          idx * 1.1 + k * 2.1,
+          (k % 2 ? 0.18 : -0.18)
+        );
+        sprig.position.set((k - 1) * 0.14, k * 0.14, (k === 1 ? 0.12 : -0.08));
+        sprig.scale.setScalar(sc * (0.85 + k * 0.12));
+        sprig.castShadow = true;
+        sprig.receiveShadow = true;
+        grp.add(sprig);
+      }
+      treeGroup.add(grp);
+      canopyClusters.push({ group: grp, phase: idx * 0.85 });
+    });
+
+    // =========================================================================
+    // 10. HERO CEMPEDAK FRUITS (Knobby Blunt-Spike Geometry, Prominent Outside Fence!)
+    // =========================================================================
+    function createCempedakGeometry(radius = 0.145, height = 0.42) {
+      const geo = new THREE.SphereGeometry(1, 28, 22);
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+        const u = uv.getX(i), v = uv.getY(i);
+        // Classic elongated slightly pear-bellied cempedak profile (slightly fuller lower half)
+        const waist = 1.0 + Math.sin(vy * Math.PI * 0.5) * -0.10 + (1.0 - Math.abs(vy)) * 0.12;
+        const slightBend = (1.0 - vy * vy) * 0.065;
+
+        // Macro organic bumpiness + hexagonal blunt-spike displacement matching the texture!
+        const gy = (1.0 - v) * 24;
+        const row = Math.floor(gy);
+        const gx = u * 18 + (row % 2) * 0.5;
+        const fx = (gx - Math.floor(gx)) - 0.5;
+        const fy = (gy - row) - 0.5;
+        const d = Math.hypot(fx, fy);
+        const tubercle = Math.max(0, 1.0 - d * 2.0) * 0.095;
+        const organic = (noise2D(u * 6.0, v * 6.0) - 0.5) * 0.07;
+
+        const rFactor = waist + tubercle + organic;
+        pos.setXYZ(
+          i,
+          vx * radius * rFactor + slightBend,
+          vy * (height * 0.5) * (1.0 + tubercle * 0.35),
+          vz * radius * rFactor
+        );
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const cempedakGeo = createCempedakGeometry(0.155, 0.44);
+    const stalkMat = new THREE.MeshStandardMaterial({ color: 0x4f4328, roughness: 0.90, metalness: 0.0 });
+
+    function buildHangingCempedak(attachPos, scale = 1.0, stalkLen = 0.32, isHero = false) {
+      const pivot = new THREE.Group();
+      pivot.position.copy(attachPos);
+
+      // Thick woody stalk (peduncle) hanging from bough
+      const stalk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.016 * scale, 0.022 * scale, stalkLen, 7),
+        stalkMat
+      );
+      stalk.position.y = -stalkLen * 0.5;
+      stalk.castShadow = true;
+      pivot.add(stalk);
+
+      // Fruit body
+      const fruitMesh = new THREE.Mesh(cempedakGeo, isHero ? cempedakHeroMat : cempedakMat);
+      fruitMesh.scale.setScalar(scale);
+      fruitMesh.position.y = -stalkLen - 0.19 * scale;
+      fruitMesh.castShadow = true;
+      fruitMesh.receiveShadow = true;
+      fruitMesh.userData.isHeroFruit = isHero;
+      pivot.add(fruitMesh);
+
+      treeGroup.add(pivot);
+      return { pivot, fruitMesh, stalk, scale, stalkLen, attachPos: attachPos.clone() };
+    }
+
+    // 5 prominent cempedak fruits hanging OVER THE BAMBOO FENCE (z > 0.38)
+    // Hero Fruit #0: Largest, lowest, golden, directly above the rattan basket & pointed at by the galah!
+    const heroFruitAttach = new THREE.Vector3(0.46, trunkBaseY + 2.94, 0.94);
+    const heroFruitObj = buildHangingCempedak(heroFruitAttach, 1.24, 0.34, true);
+
+    const companionFruits = [
+      buildHangingCempedak(new THREE.Vector3(-0.08, trunkBaseY + 2.86, 0.52), 0.98, 0.28, false),
+      buildHangingCempedak(new THREE.Vector3( 1.04, trunkBaseY + 2.92, 0.86), 1.04, 0.30, false),
+      buildHangingCempedak(new THREE.Vector3( 1.48, trunkBaseY + 3.04, 1.12), 0.88, 0.26, false),
+      buildHangingCempedak(new THREE.Vector3(-0.56, trunkBaseY + 2.66, 0.38), 0.90, 0.25, false)
+    ];
+
+    // =========================================================================
+    // 11. WOVEN RATTAN BASKET (BAKUL) & LONG BAMBOO POLE (GALAH)
+    // =========================================================================
+    const basketX = 0.48, basketZ = 0.98;
+    const basketY = getTerrainHeight(basketX, basketZ);
+    const basketGroup = new THREE.Group();
+    basketGroup.position.set(basketX, basketY, basketZ);
+    scene.add(basketGroup);
+
+    // Flared open-top woven rattan basket
+    const basketWallGeo = new THREE.CylinderGeometry(0.44, 0.31, 0.46, 20, 4, true);
+    const basketWall = new THREE.Mesh(basketWallGeo, rattanBasketMat);
+    basketWall.position.y = 0.23;
+    basketWall.castShadow = true;
+    basketWall.receiveShadow = true;
+    basketGroup.add(basketWall);
+
+    const basketFloor = new THREE.Mesh(new THREE.CircleGeometry(0.31, 18), rattanBasketMat);
+    basketFloor.rotation.x = -Math.PI / 2;
+    basketFloor.position.y = 0.025;
+    basketFloor.receiveShadow = true;
+    basketGroup.add(basketFloor);
+
+    const basketRim = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.032, 8, 24), rattanTieMat);
+    basketRim.rotation.x = Math.PI / 2;
+    basketRim.position.y = 0.46;
+    basketRim.castShadow = true;
+    basketGroup.add(basketRim);
+
+    // Banana leaf cushion lining + a few dry fallen leaves inside the initially EMPTY basket
+    const cushionLeaf = new THREE.Mesh(
+      new THREE.CircleGeometry(0.35, 12),
+      new THREE.MeshStandardMaterial({ color: 0x3b692b, roughness: 0.84, side: THREE.DoubleSide })
+    );
+    cushionLeaf.rotation.x = -Math.PI / 2;
+    cushionLeaf.position.y = 0.06;
+    basketGroup.add(cushionLeaf);
+
+    const dryLeafMat = new THREE.MeshStandardMaterial({ color: 0x6e6c38, roughness: 0.90, side: THREE.DoubleSide });
+    [
+      { x: -0.10, z:  0.06, ry: 0.45, rz: 0.08 },
+      { x:  0.11, z: -0.07, ry: 2.10, rz: -0.06 },
+      { x: -0.02, z: -0.12, ry: 1.25, rz: 0.05 }
+    ].forEach((lf) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.20), dryLeafMat);
+      m.rotation.set(-Math.PI / 2 + lf.rz, lf.ry, 0);
+      m.position.set(lf.x, 0.072, lf.z);
+      basketGroup.add(m);
+    });
+
+    // Harvested cempedak slots inside the basket — ALL initially hidden until Jolok! is triggered
+    const harvestedSlotDefs = [
+      { pos: new THREE.Vector3( 0.06, 0.24,  0.03), rot: [1.14,  0.38,  0.54], scale: 0.94 },
+      { pos: new THREE.Vector3(-0.14, 0.25, -0.06), rot: [1.20, -0.45, -0.46], scale: 0.88 },
+      { pos: new THREE.Vector3(-0.01, 0.40, -0.02), rot: [1.06,  0.85,  0.30], scale: 0.86 }
+    ];
+    const harvestedFruits = harvestedSlotDefs.map((def) => {
+      const mesh = new THREE.Mesh(cempedakGeo, cempedakMat);
+      mesh.scale.setScalar(def.scale);
+      mesh.position.copy(def.pos);
+      mesh.rotation.set(def.rot[0], def.rot[1], def.rot[2]);
+      mesh.castShadow = true;
+      mesh.visible = false;
+      basketGroup.add(mesh);
+      return mesh;
+    });
+    let harvestCount = 0;
+
+    // Long Bamboo Pole (Galah) leaning against the fence, tip pointing toward the Hero Cempedak
+    const galahPivot = new THREE.Group();
+    const galahBaseRest = new THREE.Vector3(1.88, getTerrainHeight(1.88, 2.02) + 0.04, 2.02);
+    galahPivot.position.copy(galahBaseRest);
+    scene.add(galahPivot);
+
+    const galahLen = 3.18;
+    const galahShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.034, galahLen, 8),
+      galahMat
+    );
+    galahShaft.position.y = galahLen * 0.5;
+    galahShaft.castShadow = true;
+    galahPivot.add(galahShaft);
+
+    // Forked V-hook tip at top of galah for poking fruit stalks
+    [-0.28, 0.28].forEach((ang) => {
+      const prong = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.016, 0.26, 6), galahMat);
+      prong.position.set(Math.sin(ang) * 0.06, galahLen + 0.09, 0);
+      prong.rotation.z = -ang;
+      galahPivot.add(prong);
+    });
+    const tipTie = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.008, 6, 10), rattanTieMat);
+    tipTie.rotation.x = Math.PI / 2;
+    tipTie.position.y = galahLen - 0.04;
+    galahPivot.add(tipTie);
+
+    function orientGalahToPoint(basePos, tipTarget) {
+      galahPivot.position.copy(basePos);
+      const dir = tipTarget.clone().sub(basePos).normalize();
+      galahPivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    }
+
+    // Rest target: leaning over the fence rail, pointing clearly up toward the hero cempedak
+    const galahRestTipTarget = new THREE.Vector3(0.58, trunkBaseY + 2.38, 0.98);
+    orientGalahToPoint(galahBaseRest, galahRestTipTarget);
+
+    // =========================================================================
+    // 12. MALAY STILT HOUSE (RUMAH KAMPUNG) + YARD DETAILS INSIDE FENCE
+    // =========================================================================
+    const houseGroup = new THREE.Group();
+    const houseX = 2.85, houseZ = -3.95;
+    const houseGroundY = getTerrainHeight(houseX, houseZ);
+    houseGroup.position.set(houseX, houseGroundY, houseZ);
+    houseGroup.rotation.y = -0.34;
+    scene.add(houseGroup);
+
+    const floorY = 1.05;
+    const houseW = 3.8, houseD = 2.8, wallH = 1.75;
+
+    // Timber stilts & stone footings
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x67655e, roughness: 0.92, metalness: 0.0 });
+    for (let sx = -1.72; sx <= 1.73; sx += 1.15) {
+      for (let sz = -1.25; sz <= 1.26; sz += 1.25) {
+        const stilt = new THREE.Mesh(new THREE.BoxGeometry(0.14, floorY + 0.12, 0.14), woodDarkMat);
+        stilt.position.set(sx, floorY * 0.5 - 0.04, sz);
+        stilt.castShadow = true;
+        houseGroup.add(stilt);
+
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.14, 7), stoneMat);
+        foot.position.set(sx, 0.04, sz);
+        houseGroup.add(foot);
+      }
+    }
+
+    // Floor platform + front veranda (serambi)
+    const floorDeck = new THREE.Mesh(new THREE.BoxGeometry(houseW + 0.35, 0.16, houseD + 0.95), woodDarkMat);
+    floorDeck.position.set(0, floorY, 0.35);
+    floorDeck.castShadow = true;
+    floorDeck.receiveShadow = true;
+    houseGroup.add(floorDeck);
+
+    // Main timber house body
+    const houseBody = new THREE.Mesh(new THREE.BoxGeometry(houseW, wallH, houseD), woodWallMat);
+    houseBody.position.set(0, floorY + 0.08 + wallH * 0.5, -0.05);
+    houseBody.castShadow = true;
+    houseBody.receiveShadow = true;
+    houseGroup.add(houseBody);
+
+    // Traditional steeply pitched Malay gable roof (Bumbung Panjang)
+    const roofPeakY = floorY + 0.08 + wallH + 1.48;
+    const roofEaveY = floorY + 0.08 + wallH - 0.12;
+    const roofHalfW = houseW * 0.5 + 0.52;
+    const roofHalfD = houseD * 0.5 + 0.72;
+
+    // Front & back sloped roof planes
+    const slopeLen = Math.hypot(roofHalfD, roofPeakY - roofEaveY);
+    const slopeAng = Math.atan2(roofPeakY - roofEaveY, roofHalfD);
+    [-1, 1].forEach((side) => {
+      const plane = new THREE.Mesh(new THREE.BoxGeometry(roofHalfW * 2, 0.10, slopeLen), roofMat);
+      plane.position.set(0, (roofPeakY + roofEaveY) * 0.5, side * roofHalfD * 0.5 - 0.05);
+      plane.rotation.x = side * slopeAng;
+      plane.castShadow = true;
+      plane.receiveShadow = true;
+      houseGroup.add(plane);
+    });
+
+    // Triangular wooden gable end walls
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-houseD * 0.5, 0);
+    gableShape.lineTo( houseD * 0.5, 0);
+    gableShape.lineTo(0, roofPeakY - (floorY + 0.08 + wallH) + 0.02);
+    gableShape.closePath();
+    const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 0.12, bevelEnabled: false });
+    gableGeo.rotateY(Math.PI / 2);
+    [-houseW * 0.5, houseW * 0.5 - 0.12].forEach((gx) => {
+      const gMesh = new THREE.Mesh(gableGeo, woodDarkMat);
+      gMesh.position.set(gx, floorY + 0.08 + wallH, -0.05);
+      houseGroup.add(gMesh);
+    });
+
+    // Ridge beam
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(roofHalfW * 2 + 0.12, 0.12, 0.16), woodDarkMat);
+    ridge.position.set(0, roofPeakY + 0.03, -0.05);
+    houseGroup.add(ridge);
+
+    // Veranda wooden railings & posts
+    [-1.85, -0.65, 0.65, 1.85].forEach((vx) => {
+      const vPost = new THREE.Mesh(new THREE.BoxGeometry(0.10, wallH * 0.92, 0.10), woodDarkMat);
+      vPost.position.set(vx, floorY + wallH * 0.46, 1.65);
+      houseGroup.add(vPost);
+    });
+    const railLeft = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.07, 0.08), woodDarkMat);
+    railLeft.position.set(-1.25, floorY + 0.62, 1.65);
+    houseGroup.add(railLeft);
+    const railRight = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.07, 0.08), woodDarkMat);
+    railRight.position.set(1.25, floorY + 0.62, 1.65);
+    houseGroup.add(railRight);
+
+    // Front wooden stairs (Tangga) leading down to yard
+    for (let s = 0; s < 5; s++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.07, 0.24), woodDarkMat);
+      step.position.set(0, floorY - 0.12 - s * 0.20, 1.85 + s * 0.22);
+      step.castShadow = true;
+      houseGroup.add(step);
+    }
+    [-0.46, 0.46].forEach((hx) => {
+      const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 1.48), woodDarkMat);
+      stringer.position.set(hx, floorY * 0.5, 2.28);
+      stringer.rotation.x = 0.72;
+      houseGroup.add(stringer);
+    });
+
+    // Warm Glowing Windows (Morning gentle glow -> Dusk golden lamp glow!)
+    const windowGlowMat = new THREE.MeshStandardMaterial({
+      color: 0xffdf9a,
+      emissive: 0xffa63d,
+      emissiveIntensity: 0.75,
+      roughness: 0.38,
+      metalness: 0.0
+    });
+
+    function addHouseWindow(wx, wy, wz, rotY = 0) {
+      const wg = new THREE.Group();
+      wg.position.set(wx, wy, wz);
+      wg.rotation.y = rotY;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.82, 0.09), woodDarkMat);
+      wg.add(frame);
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.66), windowGlowMat);
+      pane.position.z = 0.05;
+      wg.add(pane);
+      // Open wooden shutters on left & right
+      [-0.44, 0.44].forEach((sx) => {
+        const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.76, 0.04), woodDarkMat);
+        shutter.position.set(sx, 0, 0.06);
+        shutter.rotation.y = sx < 0 ? 0.45 : -0.45;
+        wg.add(shutter);
+      });
+      houseGroup.add(wg);
+    }
+
+    addHouseWindow(-1.08, floorY + 1.05, 1.36, 0);
+    addHouseWindow( 1.08, floorY + 1.05, 1.36, 0);
+    addHouseWindow(-1.91, floorY + 1.05, 0.15, -Math.PI / 2);
+
+    // Front wooden door
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.38, 0.08), woodDarkMat);
+    door.position.set(0, floorY + 0.78, 1.36);
+    houseGroup.add(door);
+
+    // Hanging Porch Lantern + Warm House Light
+    const porchLight = new THREE.PointLight(0xffa43c, 0.65, 9.5, 1.5);
+    porchLight.position.set(0.38, floorY + 1.48, 1.85);
+    houseGroup.add(porchLight);
+
+    const glowSpriteTex = createRadialSoftTex([
+      [0.0, 'rgba(255, 224, 145, 0.92)'],
+      [0.36, 'rgba(255, 158, 52, 0.34)'],
+      [1.0, 'rgba(0, 0, 0, 0)']
+    ]);
+    const porchGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowSpriteTex,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      opacity: 0.18
+    }));
+    porchGlow.scale.set(0.75, 0.75, 1);
+    porchGlow.position.set(0.38, floorY + 1.45, 1.72);
+    houseGroup.add(porchGlow);
+
+    // Terracotta Water Jar (Tempayan) near stairs
+    const jarMat = new THREE.MeshStandardMaterial({ color: 0x8b4c32, roughness: 0.86, metalness: 0.0 });
+    const jarPts = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.20, 0.0),
+      new THREE.Vector2(0.30, 0.24),
+      new THREE.Vector2(0.28, 0.46),
+      new THREE.Vector2(0.18, 0.56),
+      new THREE.Vector2(0.22, 0.62)
+    ];
+    const jar = new THREE.Mesh(new THREE.LatheGeometry(jarPts, 16), jarMat);
+    jar.position.set(-1.12, 0.0, 2.25);
+    jar.castShadow = true;
+    houseGroup.add(jar);
+
+    // Clothesline with gently swaying muted batik cloths (between tree & house)
+    const clothMeshes = [];
+    const lineStart = new THREE.Vector3(-0.35, getTerrainHeight(-0.35, -2.55) + 1.65, -2.55);
+    const lineEnd   = new THREE.Vector3( 1.25, houseGroundY + 1.82, -2.65);
+    const lineMid   = lineStart.clone().lerp(lineEnd, 0.5);
+    lineMid.y -= 0.14;
+    const lineCurve = new THREE.CatmullRomCurve3([lineStart, lineMid, lineEnd]);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(lineCurve, 14, 0.008, 5, false), rattanTieMat));
+
+    // Wooden clothesline post
+    const linePost = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.045, 1.82, 7), woodDarkMat);
+    linePost.position.set(lineStart.x, lineStart.y - 0.86, lineStart.z);
+    scene.add(linePost);
+
+    const clothColors = [0x4c6278, 0x9e5a44, 0xc29a54];
+    clothColors.forEach((hex, idx) => {
+      const u = 0.24 + idx * 0.26;
+      const pt = lineCurve.getPointAt(u);
+      const cg = new THREE.PlaneGeometry(0.34, 0.52, 4, 6);
+      cg.translate(0, -0.26, 0);
+      const cm = new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: 0.90,
+        metalness: 0.0,
+        side: THREE.DoubleSide
+      });
+      const cloth = new THREE.Mesh(cg, cm);
+      cloth.position.copy(pt);
+      cloth.castShadow = true;
+      scene.add(cloth);
+      clothMeshes.push({ mesh: cloth, phase: idx * 1.4 });
+    });
+
+    // Tropical Banana Plant Clump & Courtyard Shrubs
+    const bananaLeafMat = new THREE.MeshStandardMaterial({
+      color: 0x426f30,
+      roughness: 0.76,
+      metalness: 0.0,
+      side: THREE.DoubleSide
+    });
+    const bananaFronds = [];
+
+    function buildArchingBananaLeafGeo(len = 1.65, width = 0.42) {
+      const geo = new THREE.PlaneGeometry(width, len, 4, 12);
+      geo.translate(0, len * 0.5, 0);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i);
+        const t = y / len;
+        const env = Math.sin(Math.pow(t, 0.65) * Math.PI);
+        const archZ = t * t * 0.72;
+        const cup = Math.abs(x) * 0.24;
+        pos.setXYZ(i, x * env, y * (1.0 - t * 0.14), archZ - cup);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+    const bananaLeafGeo = buildArchingBananaLeafGeo(1.75, 0.46);
+
+    function createBananaClump(bx, bz, scale = 1.0) {
+      const grp = new THREE.Group();
+      grp.position.set(bx, getTerrainHeight(bx, bz) - 0.05, bz);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.12 * scale, 1.15 * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x56753b, roughness: 0.85 }));
+      stem.position.y = 0.56 * scale;
+      grp.add(stem);
+
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 + bx;
+        const leaf = new THREE.Mesh(bananaLeafGeo, bananaLeafMat);
+        leaf.position.y = 1.02 * scale;
+        leaf.rotation.y = ang;
+        leaf.rotation.x = 0.35 + (i % 2) * 0.22;
+        leaf.scale.setScalar(scale * (0.85 + (i % 3) * 0.1));
+        leaf.castShadow = true;
+        grp.add(leaf);
+        bananaFronds.push({ leaf, baseRx: leaf.rotation.x, phase: i + bx });
+      }
+      scene.add(grp);
+    }
+
+    createBananaClump(-3.55, -2.15, 1.08);
+    createBananaClump( 4.95, -2.45, 0.96);
+    createBananaClump(-4.35, -0.65, 0.84);
+
+    // Low tropical ferns/shrubs along fence & yard
+    const fernMat = new THREE.MeshStandardMaterial({
+      color: 0x3b632e,
+      roughness: 0.86,
+      side: THREE.DoubleSide
+    });
+    const shrubSpots = [
+      [-3.1, 0.35, 0.85], [-2.2, -0.35, 0.95], [2.25, -0.45, 0.9],
+      [3.65, 0.38, 0.85], [-4.5, 0.45, 0.95], [4.5, -0.5, 0.88],
+      [-1.85, 0.25, 0.65], [1.45, -0.32, 0.72]
+    ];
+    shrubSpots.forEach(([sx, sz, sc], idx) => {
+      const g = new THREE.Group();
+      g.position.set(sx, getTerrainHeight(sx, sz) - 0.03, sz);
+      for (let k = 0; k < 2; k++) {
+        const sp = new THREE.Mesh(leafSprigGeo, fernMat);
+        sp.rotation.set(0.22, idx * 1.4 + k * 1.7, 0);
+        sp.scale.setScalar(sc * 0.78);
+        sp.castShadow = true;
+        g.add(sp);
+      }
+      scene.add(g);
+    });
+
+    // =========================================================================
+    // 13. CHILD SILHOUETTE ("BUDAK BARU BELAJAR") + OPEN BOOK & SATCHEL
+    // =========================================================================
+    const childGroup = new THREE.Group();
+    const childX = -0.82, childZ = 1.68;
+    const childY = getTerrainHeight(childX, childZ);
+    childGroup.position.set(childX, childY, childZ);
+    // Face slightly right-forward toward the hanging hero cempedak fruit
+    childGroup.rotation.y = 0.88;
+    scene.add(childGroup);
+
+    const silhouetteSkinMat = new THREE.MeshStandardMaterial({ color: 0x7a573e, roughness: 0.90, metalness: 0.0 });
+    const bajuMat           = new THREE.MeshStandardMaterial({ color: 0xd8cdb4, roughness: 0.92, metalness: 0.0 });
+    const sarongMat         = new THREE.MeshStandardMaterial({ color: 0x3d5c54, roughness: 0.90, metalness: 0.0 });
+    const kopiahMat         = new THREE.MeshStandardMaterial({ color: 0x2c2824, roughness: 0.92, metalness: 0.0 });
+
+    // Subtle matte legs/feet
+    [-0.075, 0.075].forEach((lx) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.34, 8), silhouetteSkinMat);
+      leg.position.set(lx, 0.17, 0);
+      leg.castShadow = true;
+      childGroup.add(leg);
+    });
+
+    // Traditional kain sarong (tapered cloth silhouette)
+    const sarong = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.165, 0.50, 12), sarongMat);
+    sarong.position.y = 0.45;
+    sarong.castShadow = true;
+    childGroup.add(sarong);
+
+    // Loose cotton Malay baju tunic
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 0.42, 12), bajuMat);
+    torso.position.y = 0.84;
+    torso.castShadow = true;
+    childGroup.add(torso);
+
+    // Clean understated head tilted UPWARD gazing at the cempedak fruit (NO plastic doll face!)
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 1.12, 0.02);
+    headPivot.rotation.x = -0.34; // Looking up toward the hanging fruit
+    childGroup.add(headPivot);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), silhouetteSkinMat);
+    head.scale.set(0.95, 1.05, 0.98);
+    head.position.y = 0.09;
+    head.castShadow = true;
+    headPivot.add(head);
+
+    // Traditional Malay songkok / kopiah cap
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.112, 0.095, 14), kopiahMat);
+    cap.position.set(0, 0.185, -0.01);
+    cap.rotation.x = -0.08;
+    headPivot.add(cap);
+
+    // Arms: left arm relaxed, right arm gently lifted pointing/wondering at the fruit
+    const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.03, 0.34, 8), bajuMat);
+    leftArm.position.set(-0.155, 0.84, -0.02);
+    leftArm.rotation.z = 0.20;
+    leftArm.castShadow = true;
+    childGroup.add(leftArm);
+
+    const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.03, 0.36, 8), bajuMat);
+    rightArm.position.set(0.155, 0.92, 0.12);
+    rightArm.rotation.set(-0.88, 0, -0.26);
+    rightArm.castShadow = true;
+    childGroup.add(rightArm);
+
+    // Open Book & Woven Cloth Satchel at the child's feet
+    const bookX = -0.44, bookZ = 1.94;
+    const bookY = getTerrainHeight(bookX, bookZ) + 0.03;
+    const bookGroup = new THREE.Group();
+    bookGroup.position.set(bookX, bookY, bookZ);
+    bookGroup.rotation.y = 0.42;
+    scene.add(bookGroup);
+
+    const bookCoverMat = new THREE.MeshStandardMaterial({ color: 0x6b3e28, roughness: 0.88 });
+    const bookPageMat  = new THREE.MeshStandardMaterial({ map: createBookPageTex(), roughness: 0.92, side: THREE.DoubleSide });
+
+    // Open book cover + gently arched left/right pages
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.018, 0.25), bookCoverMat);
+    cover.castShadow = true;
+    bookGroup.add(cover);
+
+    const pagesGeo = new THREE.PlaneGeometry(0.34, 0.23, 12, 2);
+    pagesGeo.rotateX(-Math.PI / 2);
+    const pPos = pagesGeo.attributes.position;
+    for (let i = 0; i < pPos.count; i++) {
+      const px = pPos.getX(i);
+      const arch = Math.sin(Math.abs(px / 0.17) * Math.PI) * 0.026;
+      pPos.setY(i, 0.014 + arch);
+    }
+    pagesGeo.computeVertexNormals();
+    const pages = new THREE.Mesh(pagesGeo, bookPageMat);
+    bookGroup.add(pages);
+
+    // Small cloth school satchel beside the book
+    const satchel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.11, 0.19),
+      new THREE.MeshStandardMaterial({ color: 0x8c704c, roughness: 0.92 })
+    );
+    satchel.position.set(-0.34, 0.055, -0.14);
+    satchel.rotation.y = -0.35;
+    satchel.castShadow = true;
+    bookGroup.add(satchel);
+
+    // =========================================================================
+    // 14. AMBIENT LIFE: FLOWING MORNING MIST, FLYING BIRDS, DUSK FIREFLIES
+    // =========================================================================
+    const mistTex = createMistTex();
+    const mistMat = new THREE.MeshBasicMaterial({
+      map: mistTex,
+      transparent: true,
+      opacity: 0.48,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const mistPlanes = [];
+    for (let i = 0; i < 6; i++) {
+      const mp = new THREE.Mesh(new THREE.PlaneGeometry(14 + (i % 3) * 4, 3.6), mistMat);
+      const bx = -12 + i * 5.2;
+      const bz = -9.5 - (i % 3) * 4.5;
+      mp.position.set(bx, 1.55 + (i % 2) * 0.7, bz);
+      scene.add(mp);
+      mistPlanes.push({ mesh: mp, bx, speed: 0.22 + (i % 3) * 0.08 });
+    }
+
+    // 4 Small Songbirds gliding across the kampung morning sky
+    const birdMat = new THREE.MeshStandardMaterial({ color: 0x3b4448, roughness: 0.85, side: THREE.DoubleSide });
+    const birds = [];
+    for (let i = 0; i < 4; i++) {
+      const bg = new THREE.Group();
+      const wingGeo = new THREE.PlaneGeometry(0.18, 0.06);
+      wingGeo.translate(0.09, 0, 0);
+      const wL = new THREE.Mesh(wingGeo, birdMat);
+      wL.rotation.y = Math.PI;
+      const wR = new THREE.Mesh(wingGeo, birdMat);
+      bg.add(wL, wR);
+      scene.add(bg);
+      birds.push({
+        group: bg, wL, wR,
+        cx: -0.5 + i * 1.1,
+        cz: -5.5 - i * 1.6,
+        y: 4.8 + (i % 2) * 0.85,
+        rx: 5.5 + i * 1.2,
+        rz: 3.4 + i * 0.6,
+        speed: 0.34 + i * 0.05,
+        phase: i * 1.7
+      });
+    }
+
+    // Dusk Fireflies
+    const fireflyCount = 24;
+    const ffGeo = new THREE.BufferGeometry();
+    const ffBase = new Float32Array(fireflyCount * 3);
+    const ffPos = new Float32Array(fireflyCount * 3);
+    for (let i = 0; i < fireflyCount; i++) {
+      const a = (i / fireflyCount) * Math.PI * 2;
+      const r = 1.4 + (i % 6) * 0.85;
+      ffBase[i * 3]     = Math.cos(a) * r;
+      ffBase[i * 3 + 1] = 0.7 + (i % 5) * 0.55;
+      ffBase[i * 3 + 2] = -0.8 + Math.sin(a) * r;
+      ffPos[i * 3] = ffBase[i * 3];
+      ffPos[i * 3 + 1] = ffBase[i * 3 + 1];
+      ffPos[i * 3 + 2] = ffBase[i * 3 + 2];
+    }
+    ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+    const ffMat = new THREE.PointsMaterial({
+      map: glowSpriteTex,
+      color: 0xffe27a,
+      size: 0.22,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    scene.add(new THREE.Points(ffGeo, ffMat));
+
+    // =========================================================================
+    // 15. INTERACTIVE "JOLOK!" ANIMATION & FALLING LEAVES (REPEATABLE)
+    // =========================================================================
+    const fallingLeaves = [];
+    const singleLeafGeo = new THREE.PlaneGeometry(0.13, 0.24);
+    const singleLeafMat = new THREE.MeshStandardMaterial({
+      color: 0x5c8438,
+      roughness: 0.8,
+      side: THREE.DoubleSide
+    });
+
+    function spawnFallingLeaves(origin, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(singleLeafGeo, singleLeafMat);
+        m.position.copy(origin).add(new THREE.Vector3(
+          (Math.random() - 0.5) * 0.8,
+          (Math.random() - 0.3) * 0.45,
+          (Math.random() - 0.5) * 0.8
+        ));
+        m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+        scene.add(m);
+        fallingLeaves.push({
+          mesh: m,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: -0.45 - Math.random() * 0.4,
+          vz: (Math.random() - 0.5) * 0.45,
+          spin: (Math.random() - 0.5) * 4.5,
+          phase: Math.random() * Math.PI * 2,
+          life: 0,
+          maxLife: 2.4 + Math.random() * 1.0
+        });
+      }
+    }
+
+    // Detached falling fruit clone (so the original hero pivot cleanly regrows after dropping)
+    const droppedFruitMesh = new THREE.Mesh(cempedakGeo, cempedakHeroMat);
+    droppedFruitMesh.scale.setScalar(heroFruitObj.scale);
+    droppedFruitMesh.castShadow = true;
+    droppedFruitMesh.visible = false;
+    scene.add(droppedFruitMesh);
+
+    const jolokToast = document.getElementById('jolok-toast');
+    const btnJolok = document.getElementById('btn-jolok');
+    let toastTimer = null;
+    function showToast(msg) {
+      jolokToast.textContent = msg;
+      jolokToast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => jolokToast.classList.remove('show'), 2600);
+    }
+
+    const jolokState = {
+      active: false,
+      t: 0,
+      leavesSpawned: false,
+      landed: false,
+      targetSlot: 0,
+      startPos: new THREE.Vector3(),
+      basketLandPos: new THREE.Vector3(basketX + 0.06, basketY + 0.24, basketZ + 0.03)
+    };
+
+    function commitDroppedFruitToBasket() {
+      const slotIdx = Math.min(jolokState.targetSlot, harvestedFruits.length - 1);
+      harvestedFruits[slotIdx].visible = true;
+      droppedFruitMesh.visible = false;
+    }
+
+    function triggerJolok() {
+      // Allow repeating cleanly even if currently finishing regrow phase
+      if (jolokState.active && jolokState.t < 1.6) return;
+      if (jolokState.active && jolokState.landed) {
+        commitDroppedFruitToBasket();
+      }
+      const nextSlot = Math.min(harvestCount, harvestedFruits.length - 1);
+      const slotDef = harvestedSlotDefs[nextSlot];
+      jolokState.active = true;
+      jolokState.t = 0;
+      jolokState.leavesSpawned = false;
+      jolokState.landed = false;
+      jolokState.targetSlot = nextSlot;
+      jolokState.basketLandPos.set(
+        basketX + slotDef.pos.x,
+        basketY + slotDef.pos.y,
+        basketZ + slotDef.pos.z
+      );
+      droppedFruitMesh.scale.setScalar(slotDef.scale);
+      droppedFruitMesh.visible = false;
+      heroFruitObj.fruitMesh.visible = true;
+      heroFruitObj.fruitMesh.scale.setScalar(heroFruitObj.scale);
+      btnJolok.classList.add('busy');
+    }
+
+    btnJolok.addEventListener('click', triggerJolok);
+
+    // Raycast clicking the Hero Cempedak directly on the 3D canvas
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0, downY = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      downX = e.clientX; downY = e.clientY;
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 7) return;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(heroFruitObj.fruitMesh, false);
+      if (hits.length > 0) {
+        triggerJolok();
+      }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(heroFruitObj.fruitMesh, false);
+      canvas.classList.toggle('pointer-fruit', hits.length > 0);
+    });
+
+    // =========================================================================
+    // 16. TIME-OF-DAY ATMOSPHERE BLENDING (甘榜晨光 <-> 黄昏灯火)
+    // =========================================================================
+    let targetDusk = 0.0;
+    let currentDusk = 0.0;
+
+    const MORNING_CFG = {
+      fogCol: new THREE.Color(0xcadbd2),
+      fogDen: 0.022,
+      hemiSky: new THREE.Color(0xcce2ee),
+      hemiGnd: new THREE.Color(0x6d744f),
+      hemiInt: 0.78,
+      ambCol: new THREE.Color(0xf6efe0),
+      ambInt: 0.28,
+      sunCol: new THREE.Color(0xffe9c2),
+      sunInt: 2.05,
+      sunPos: new THREE.Vector3(11, 14, 9),
+      rimCol: new THREE.Color(0xa6c8d8),
+      rimInt: 0.42,
+      exposure: 0.98
+    };
+
+    const DUSK_CFG = {
+      fogCol: new THREE.Color(0x473645),
+      fogDen: 0.026,
+      hemiSky: new THREE.Color(0x7c6184),
+      hemiGnd: new THREE.Color(0x302924),
+      hemiInt: 0.56,
+      ambCol: new THREE.Color(0x785662),
+      ambInt: 0.30,
+      sunCol: new THREE.Color(0xff9a52),
+      sunInt: 1.25,
+      sunPos: new THREE.Vector3(-13, 5.5, -12),
+      rimCol: new THREE.Color(0x6d7aa8),
+      rimInt: 0.48,
+      exposure: 1.02
+    };
+
+    function applyAtmosphere(k) {
+      skyUniforms.uDusk.value = k;
+      scene.fog.color.copy(MORNING_CFG.fogCol).lerp(DUSK_CFG.fogCol, k);
+      scene.fog.density = THREE.MathUtils.lerp(MORNING_CFG.fogDen, DUSK_CFG.fogDen, k);
+
+      hemiLight.color.copy(MORNING_CFG.hemiSky).lerp(DUSK_CFG.hemiSky, k);
+      hemiLight.groundColor.copy(MORNING_CFG.hemiGnd).lerp(DUSK_CFG.hemiGnd, k);
+      hemiLight.intensity = THREE.MathUtils.lerp(MORNING_CFG.hemiInt, DUSK_CFG.hemiInt, k);
+
+      ambientLight.color.copy(MORNING_CFG.ambCol).lerp(DUSK_CFG.ambCol, k);
+      ambientLight.intensity = THREE.MathUtils.lerp(MORNING_CFG.ambInt, DUSK_CFG.ambInt, k);
+
+      sunLight.color.copy(MORNING_CFG.sunCol).lerp(DUSK_CFG.sunCol, k);
+      sunLight.intensity = THREE.MathUtils.lerp(MORNING_CFG.sunInt, DUSK_CFG.sunInt, k);
+      sunLight.position.copy(MORNING_CFG.sunPos).lerp(DUSK_CFG.sunPos, k);
+
+      fillRimLight.color.copy(MORNING_CFG.rimCol).lerp(DUSK_CFG.rimCol, k);
+      fillRimLight.intensity = THREE.MathUtils.lerp(MORNING_CFG.rimInt, DUSK_CFG.rimInt, k);
+
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(MORNING_CFG.exposure, DUSK_CFG.exposure, k);
+
+      // House window glow, porch lantern & dusk fireflies
+      windowGlowMat.emissiveIntensity = THREE.MathUtils.lerp(0.65, 2.75, k);
+      porchLight.intensity = THREE.MathUtils.lerp(0.45, 4.4, k);
+      porchGlow.material.opacity = THREE.MathUtils.lerp(0.14, 0.72, k);
+      dappleMat.opacity = THREE.MathUtils.lerp(0.55, 0.0, k);
+      mistMat.opacity = THREE.MathUtils.lerp(0.46, 0.22, k);
+      ffMat.opacity = THREE.MathUtils.lerp(0.0, 0.78, k);
+
+      hillMats.forEach((hm) => hm.mat.color.copy(hm.dayCol).lerp(hm.duskCol, k));
+    }
+
+    // =========================================================================
+    // 17. UI INTERACTION BINDINGS
+    // =========================================================================
+    const studyCard = document.getElementById('study-card');
+    const btnStudy = document.getElementById('btn-study');
+    const btnCloseCard = document.getElementById('btn-close-card');
+    const btnPure = document.getElementById('btn-pure');
+    const btnExitPure = document.getElementById('exit-pure-btn');
+
+    const vocabGloss = document.getElementById('vocab-gloss');
+    const btnCloseGloss = document.getElementById('btn-close-gloss');
+    const glossTerm = document.getElementById('gloss-term');
+    const glossPhonetic = document.getElementById('gloss-phonetic');
+    const glossZh = document.getElementById('gloss-zh');
+    const glossNote = document.getElementById('gloss-note');
+
+    let isCardOpen = false;
+    function setCardOpen(open) {
+      isCardOpen = open;
+      studyCard.classList.toggle('closed', !open);
+      btnStudy.classList.toggle('active', open);
+      btnStudy.setAttribute('aria-expanded', String(open));
+    }
+    btnStudy.addEventListener('click', () => setCardOpen(!isCardOpen));
+    btnCloseCard.addEventListener('click', () => setCardOpen(false));
+
+    function setPureView(pure) {
+      document.body.classList.toggle('pure-view', pure);
+    }
+    btnPure.addEventListener('click', () => setPureView(true));
+    btnExitPure.addEventListener('click', () => setPureView(false));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'h' || e.key === 'H') {
+        setPureView(!document.body.classList.contains('pure-view'));
+      } else if (e.key === 'Escape' && isCardOpen) {
+        setCardOpen(false);
+      }
+    });
+
+    const vocabEls = document.querySelectorAll('.vocab');
+    function hideVocab() {
+      vocabEls.forEach((v) => v.classList.remove('selected'));
+      vocabGloss.classList.remove('visible');
+    }
+    function showVocab(key, el) {
+      const info = VOCAB_DATA[key];
+      if (!info) return;
+      vocabEls.forEach((v) => v.classList.remove('selected'));
+      el.classList.add('selected');
+      glossTerm.textContent = info.term;
+      glossPhonetic.textContent = `[${info.phonetic}]`;
+      glossZh.textContent = info.zh;
+      glossNote.textContent = info.note;
+      vocabGloss.classList.add('visible');
+      requestAnimationFrame(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+    btnCloseGloss.addEventListener('click', hideVocab);
+
+    vocabEls.forEach((el) => {
+      const handler = () => showVocab(el.dataset.key, el);
+      el.addEventListener('click', handler);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handler();
+        }
+      });
+    });
+
+    const camBtns = document.querySelectorAll('.cam-btn');
+    camBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        camBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        moveCameraTo(btn.dataset.cam);
+      });
+    });
+
+    const timeBtns = document.querySelectorAll('.time-btn');
+    timeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        timeBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        targetDusk = btn.dataset.time === 'dusk' ? 1.0 : 0.0;
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      camera.fov = isPortrait() ? 52 : 42;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 18. MAIN ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const tmpV = new THREE.Vector3();
+    const birdNext = new THREE.Vector3();
+    const galahAimBase = new THREE.Vector3(1.52, getTerrainHeight(1.52, 1.78) + 0.52, 1.78);
+    const galahPokeTip = heroFruitAttach.clone().add(new THREE.Vector3(0.06, -0.22, 0.04));
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      skyUniforms.uTime.value = t;
+
+      // Smooth Morning <-> Dusk transition
+      if (Math.abs(currentDusk - targetDusk) > 0.0005) {
+        currentDusk = THREE.MathUtils.lerp(currentDusk, targetDusk, Math.min(1, dt * 3.0));
+        applyAtmosphere(currentDusk);
+      }
+
+      // Canopy & banana fronds & laundry gentle morning breeze
+      for (let i = 0; i < canopyClusters.length; i++) {
+        const c = canopyClusters[i];
+        c.group.rotation.z = Math.sin(t * 1.15 + c.phase) * 0.032;
+        c.group.rotation.x = Math.cos(t * 0.92 + c.phase) * 0.022;
+      }
+      for (let i = 0; i < bananaFronds.length; i++) {
+        const bf = bananaFronds[i];
+        bf.leaf.rotation.x = bf.baseRx + Math.sin(t * 1.3 + bf.phase) * 0.04;
+      }
+      for (let i = 0; i < clothMeshes.length; i++) {
+        const cm = clothMeshes[i];
+        cm.mesh.rotation.x = Math.sin(t * 1.65 + cm.phase) * 0.14;
+        cm.mesh.rotation.z = Math.cos(t * 1.2 + cm.phase) * 0.05;
+      }
+
+      // Companion fruits gentle sway
+      for (let i = 0; i < companionFruits.length; i++) {
+        const cf = companionFruits[i];
+        cf.pivot.rotation.z = Math.sin(t * 1.35 + i * 1.1) * 0.045;
+        cf.pivot.rotation.x = Math.cos(t * 1.05 + i * 0.8) * 0.03;
+      }
+
+      // Hero fruit idle sway vs Jolok! interactive sequence
+      if (!jolokState.active) {
+        heroFruitObj.pivot.rotation.z = Math.sin(t * 1.28) * 0.042;
+        heroFruitObj.pivot.rotation.x = Math.cos(t * 1.02) * 0.028;
+        basketGroup.scale.set(1, 1, 1);
+      } else {
+        jolokState.t += dt;
+        const jt = jolokState.t;
+
+        if (jt < 0.55) {
+          // Phase 1: Lift galah toward the hero cempedak stalk
+          const u = THREE.MathUtils.smoothstep(jt / 0.55, 0, 1);
+          const curBase = galahBaseRest.clone().lerp(galahAimBase, u);
+          const curTip  = galahRestTipTarget.clone().lerp(galahPokeTip, u);
+          orientGalahToPoint(curBase, curTip);
+          heroFruitObj.pivot.rotation.z = Math.sin(t * 1.28) * 0.042;
+        } else if (jt < 1.05) {
+          // Phase 2: Two rhythmic pokes (Jolok!) shaking the fruit & shedding leaves
+          const u = (jt - 0.55) / 0.50;
+          const jab = Math.sin(u * Math.PI * 2) * 0.18;
+          const curBase = galahAimBase.clone().add(new THREE.Vector3(-jab * 0.5, jab * 0.7, -jab * 0.4));
+          const curTip  = galahPokeTip.clone().add(new THREE.Vector3(-jab * 0.4, jab * 0.5, -jab * 0.3));
+          orientGalahToPoint(curBase, curTip);
+          heroFruitObj.pivot.rotation.z = Math.sin(u * Math.PI * 4) * 0.28;
+          heroFruitObj.pivot.rotation.x = Math.cos(u * Math.PI * 3) * 0.16;
+
+          if (!jolokState.leavesSpawned && u > 0.25) {
+            jolokState.leavesSpawned = true;
+            spawnFallingLeaves(heroFruitAttach, 16);
+          }
+        } else if (jt < 1.55) {
+          // Phase 3: Detach & drop cleanly into the woven rattan basket
+          const u = (jt - 1.05) / 0.50;
+          if (heroFruitObj.fruitMesh.visible) {
+            heroFruitObj.fruitMesh.getWorldPosition(jolokState.startPos);
+            heroFruitObj.fruitMesh.visible = false;
+            droppedFruitMesh.visible = true;
+            droppedFruitMesh.position.copy(jolokState.startPos);
+            droppedFruitMesh.rotation.set(0, 0, 0);
+          }
+          // Smooth parabolic fall into basket
+          const easeDrop = u * u;
+          droppedFruitMesh.position.x = THREE.MathUtils.lerp(jolokState.startPos.x, jolokState.basketLandPos.x, u);
+          droppedFruitMesh.position.z = THREE.MathUtils.lerp(jolokState.startPos.z, jolokState.basketLandPos.z, u);
+          droppedFruitMesh.position.y = THREE.MathUtils.lerp(jolokState.startPos.y, jolokState.basketLandPos.y, easeDrop);
+          droppedFruitMesh.rotation.x = u * 1.15;
+          droppedFruitMesh.rotation.z = u * 0.58;
+
+          // Galah begins lowering back to rest
+          const backU = THREE.MathUtils.smoothstep(u, 0, 1);
+          orientGalahToPoint(
+            galahAimBase.clone().lerp(galahBaseRest, backU * 0.5),
+            galahPokeTip.clone().lerp(galahRestTipTarget, backU * 0.5)
+          );
+        } else if (jt < 2.65) {
+          // Phase 4: Soft cushioned basket bounce + galah settles back
+          const u = (jt - 1.55) / 1.10;
+          if (!jolokState.landed) {
+            jolokState.landed = true;
+            harvestCount += 1;
+            const msg = harvestCount === 1
+              ? '咚！第一颗金黄尖蜜拉稳稳落进藤篮啦'
+              : harvestCount <= harvestedFruits.length
+                ? `咚！篮中已收获 ${harvestCount} 颗金黄尖蜜拉`
+                : `咚！藤篮装满啦（累计捅下 ${harvestCount} 颗尖蜜拉）`;
+            showToast(msg);
+          }
+          const bounce = Math.exp(-u * 6.5) * Math.sin(u * Math.PI * 4) * 0.08;
+          basketGroup.scale.set(1 + bounce * 0.6, 1 - bounce, 1 + bounce * 0.6);
+          droppedFruitMesh.position.copy(jolokState.basketLandPos);
+          droppedFruitMesh.position.y += Math.max(0, Math.exp(-u * 7.5) * Math.sin(u * Math.PI * 3) * 0.09);
+
+          const backU = THREE.MathUtils.smoothstep(Math.min(1, u * 1.8), 0, 1);
+          orientGalahToPoint(
+            galahAimBase.clone().lerp(galahBaseRest, 0.5 + backU * 0.5),
+            galahPokeTip.clone().lerp(galahRestTipTarget, 0.5 + backU * 0.5)
+          );
+        } else if (jt < 3.25) {
+          // Phase 5: Lock landed fruit into basket slot & regrow fresh hero cempedak for repeat play
+          if (droppedFruitMesh.visible) {
+            commitDroppedFruitToBasket();
+          }
+          const u = (jt - 2.65) / 0.60;
+          const easeGrow = 1 - Math.pow(1 - u, 3);
+          heroFruitObj.fruitMesh.visible = true;
+          heroFruitObj.fruitMesh.scale.setScalar(heroFruitObj.scale * Math.max(0.05, easeGrow));
+          heroFruitObj.pivot.rotation.set(0, 0, Math.sin(t * 1.28) * 0.04);
+          basketGroup.scale.set(1, 1, 1);
+        } else {
+          if (droppedFruitMesh.visible) {
+            commitDroppedFruitToBasket();
+          }
+          heroFruitObj.fruitMesh.visible = true;
+          heroFruitObj.fruitMesh.scale.setScalar(heroFruitObj.scale);
+          orientGalahToPoint(galahBaseRest, galahRestTipTarget);
+          jolokState.active = false;
+          btnJolok.classList.remove('busy');
+        }
+      }
+
+      // Update falling leaves
+      for (let i = fallingLeaves.length - 1; i >= 0; i--) {
+        const fl = fallingLeaves[i];
+        fl.life += dt;
+        fl.mesh.position.x += (fl.vx + Math.sin(t * 3.5 + fl.phase) * 0.35) * dt;
+        fl.mesh.position.y += fl.vy * dt;
+        fl.mesh.position.z += (fl.vz + Math.cos(t * 2.8 + fl.phase) * 0.28) * dt;
+        fl.mesh.rotation.x += fl.spin * dt;
+        fl.mesh.rotation.z += fl.spin * 0.7 * dt;
+        const groundY = getTerrainHeight(fl.mesh.position.x, fl.mesh.position.z) + 0.03;
+        if (fl.mesh.position.y < groundY) {
+          fl.mesh.position.y = groundY;
+          fl.vy = 0; fl.vx *= 0.85; fl.vz *= 0.85; fl.spin = 0;
+        }
+        if (fl.life >= fl.maxLife) {
+          scene.remove(fl.mesh);
+          fallingLeaves.splice(i, 1);
+        }
+      }
+
+      // Slowly flowing morning mist
+      for (let i = 0; i < mistPlanes.length; i++) {
+        const mp = mistPlanes[i];
+        mp.mesh.position.x = mp.bx + Math.sin(t * mp.speed + i) * 2.2;
+      }
+
+      // Drifting dappled sunlight patches on grass
+      for (let i = 0; i < dapplePatches.length; i++) {
+        const dp = dapplePatches[i];
+        dp.mesh.position.x = dp.bx + Math.sin(t * 0.65 + dp.phase) * 0.16;
+        dp.mesh.position.z = dp.bz + Math.cos(t * 0.52 + dp.phase) * 0.12;
+      }
+
+      // Gliding songbirds
+      for (let i = 0; i < birds.length; i++) {
+        const b = birds[i];
+        const a = t * b.speed + b.phase;
+        const bx = b.cx + Math.cos(a) * b.rx;
+        const bz = b.cz + Math.sin(a) * b.rz;
+        const by = b.y + Math.sin(t * 1.1 + b.phase) * 0.28;
+        b.group.position.set(bx, by, bz);
+        birdNext.set(
+          b.cx + Math.cos(a + 0.08) * b.rx,
+          b.y + Math.sin((t + 0.08) * 1.1 + b.phase) * 0.28,
+          b.cz + Math.sin(a + 0.08) * b.rz
+        );
+        b.group.lookAt(birdNext);
+        const flap = Math.sin(t * 9.5 + b.phase) * 0.55;
+        b.wL.rotation.z = flap;
+        b.wR.rotation.z = flap;
+      }
+
+      // Dusk fireflies drift
+      if (currentDusk > 0.02) {
+        const arr = ffGeo.attributes.position.array;
+        for (let i = 0; i < fireflyCount; i++) {
+          const ph = i * 1.27;
+          arr[i * 3]     = ffBase[i * 3]     + Math.sin(t * 0.72 + ph) * 0.32;
+          arr[i * 3 + 1] = ffBase[i * 3 + 1] + Math.sin(t * 1.05 + ph * 1.3) * 0.18;
+          arr[i * 3 + 2] = ffBase[i * 3 + 2] + Math.cos(t * 0.64 + ph) * 0.32;
+        }
+        ffGeo.attributes.position.needsUpdate = true;
+      }
+
+      // Subtle warm lantern flicker
+      const flick = 1.0 + Math.sin(t * 6.8) * 0.04 + Math.cos(t * 10.6) * 0.025;
+      porchLight.intensity = THREE.MathUtils.lerp(0.45, 4.4, currentDusk) * flick;
+
+      // Smooth camera preset transition
+      if (camAnim) {
+        camAnim.t += dt / camAnim.duration;
+        const u = Math.min(1, camAnim.t);
+        const ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        camera.position.lerpVectors(camAnim.startPos, camAnim.goalPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.goalTarget, ease);
+        if (u >= 1) camAnim = null;
+      }
+
+      controls.update();
+
+      // Safety guard: keep camera strictly above terrain & firmly on the front/outside of bamboo fence
+      const minCamY = getTerrainHeight(camera.position.x, camera.position.z) + 0.58;
+      if (camera.position.y < minCamY) camera.position.y = minCamY;
+      const fzAtCam = fenceZ(camera.position.x);
+      const minFrontZ = fzAtCam + 0.58;
+      if (camera.position.z < minFrontZ) {
+        camera.position.z = minFrontZ;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    applyAtmosphere(0.0);
+    animate();
+
+    requestAnimationFrame(() => {
+      document.getElementById('loading-veil').classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
