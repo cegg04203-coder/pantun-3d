@@ -6,61 +6,168 @@
 <title>印尼诗歌 3D 微缩场景 · Pantun 与现代诗</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body {
-    font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-    min-height:100vh; color:#2b2118;
-    background: linear-gradient(180deg,#f7ecd2 0%,#eef3df 45%,#dcead9 100%);
-    padding: max(28px, env(safe-area-inset-top)) 18px 40px;
+  :root{
+    --bg:#0b0e14; --bg2:#0e121b; --ink:#e8e2d4; --muted:#9a9587;
+    --faint:#6d6a60; --gold:#c9a35c; --line:rgba(232,226,212,.14);
+    --card:#10141e;
   }
-  .wrap { max-width:860px; margin:0 auto; }
-  header { text-align:center; margin:18px 0 30px; }
-  .kicker { letter-spacing:.35em; font-size:12px; color:#9a7b2d; font-weight:700; }
-  h1 { font-family: Georgia,"Songti SC",serif; font-size:clamp(30px,6vw,46px); margin:10px 0 8px; }
-  .sub { color:#6b5b45; font-size:15px; line-height:1.7; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
-  @media (max-width:640px){ .grid{ grid-template-columns:1fr; } }
-  .card {
-    display:block; text-decoration:none; color:inherit; border-radius:20px; overflow:hidden;
-    background:rgba(255,253,247,.92); border:1px solid rgba(154,123,45,.25);
-    box-shadow:0 14px 34px rgba(84,60,20,.14); transition:transform .25s ease, box-shadow .25s ease;
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    min-height:100vh; color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(60,78,120,.28), transparent 60%),
+      radial-gradient(800px 400px at 85% 30%, rgba(90,70,40,.12), transparent 60%),
+      linear-gradient(180deg,var(--bg2) 0%,var(--bg) 40%,#080a0f 100%);
+    padding:max(36px,env(safe-area-inset-top)) 20px 48px;
   }
-  .card:hover,.card:active { transform:translateY(-4px); box-shadow:0 20px 40px rgba(84,60,20,.2); }
-  .scene { height:170px; position:relative; overflow:hidden; }
-  .sea { background:linear-gradient(180deg,#f2d492 0%,#a8d3cf 42%,#4f9aa8 100%); }
-  .sea::after{ content:"🍌 ⛵"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:64px; filter:drop-shadow(0 10px 14px rgba(0,60,70,.35)); }
-  .kampung { background:linear-gradient(180deg,#f6dfae 0%,#cfe0ae 48%,#7fae62 100%); }
-  .kampung::after{ content:"🌳 🏡"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:64px; filter:drop-shadow(0 10px 14px rgba(50,80,20,.35)); }
-  .storm { background:linear-gradient(180deg,#3a3f52 0%,#6b5a4a 55%,#2e2620 100%); }
-  .storm::after{ content:"🌋 🐺"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:64px; filter:drop-shadow(0 10px 14px rgba(0,0,0,.5)); }
-  .rain { background:linear-gradient(180deg,#8fa3b8 0%,#c3b49a 55%,#6e5a44 100%); }
-  .rain::after{ content:"🌧️ 🪵"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:64px; filter:drop-shadow(0 10px 14px rgba(60,50,30,.4)); }
-  .asmaradana { background:linear-gradient(180deg,#1a2a42 0%,#354b6a 52%,#6a5b63 100%); }
-  .asmaradana::after{ content:"🌌 🏮"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:64px; filter:drop-shadow(0 10px 16px rgba(10,16,32,.55)); }
-  .mantra { background:linear-gradient(180deg,#1d2530 0%,#3a2626 58%,#191214 100%); }
-  .mantra::after{ content:"🏛️ 🪜"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:64px; filter:drop-shadow(0 10px 16px rgba(0,0,0,.55)); }
-  .moonlit { background:linear-gradient(180deg,#0d1729 0%,#1d314d 52%,#1d2e35 100%); }
-  .moonlit::after{ content:"🌕 🌼"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:64px; filter:drop-shadow(0 10px 18px rgba(180,210,255,.32)); }
-  .blade { background:linear-gradient(155deg,#141820 0%,#262e39 46%,#5a2328 52%,#1c212a 58%,#10141a 100%); }
-  .blade::after{ content:"🗡️ 🌑"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:62px; filter:drop-shadow(0 10px 18px rgba(196,52,54,.44)); }
-  .body { padding:18px 20px 20px; }
-  .tag { font-size:11px; letter-spacing:.25em; color:#9a7b2d; font-weight:700; }
-  h2 { font-family:Georgia,"Songti SC",serif; font-size:23px; margin:6px 0 4px; }
-  .zh { color:#8a6d1f; font-weight:700; margin-bottom:10px; }
-  .lines { font-family:Georgia,serif; font-style:italic; color:#57462f; line-height:1.65; font-size:14.5px; }
-  .go { margin-top:14px; display:inline-block; background:#2e6f6a; color:#fff8ea; padding:9px 18px; border-radius:999px; font-size:14px; font-weight:700; }
-  footer { text-align:center; color:#8b7a5e; font-size:13px; margin-top:30px; line-height:1.8; }
+  .wrap{ max-width:920px; margin:0 auto; }
+
+  /* ---------- header ---------- */
+  header{ text-align:center; margin:14px 0 44px; }
+  .moon-rule{ display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:22px; }
+  .moon-rule::before,.moon-rule::after{
+    content:""; height:1px; width:min(120px,26vw);
+    background:linear-gradient(90deg,transparent,var(--gold));
+  }
+  .moon-rule::after{ background:linear-gradient(90deg,var(--gold),transparent); }
+  .moon-dot{
+    width:9px; height:9px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#f4e3b2,#c9a35c);
+    box-shadow:0 0 14px rgba(201,163,92,.65);
+  }
+  .kicker{ letter-spacing:.42em; text-indent:.42em; font-size:11px; color:var(--gold); font-weight:600; }
+  h1{
+    font-family:Georgia,"Songti SC","STSong",serif; font-weight:600;
+    font-size:clamp(30px,6.4vw,48px); letter-spacing:.06em; margin:16px 0 14px; color:#f2ecdc;
+  }
+  .sub{ color:var(--muted); font-size:15px; line-height:1.9; letter-spacing:.04em; }
+  .overview{
+    margin-top:26px; display:inline-flex; flex-wrap:wrap; justify-content:center;
+    gap:0; border:1px solid var(--line); border-radius:2px; overflow:hidden;
+    font-size:12.5px; letter-spacing:.14em; color:var(--muted);
+  }
+  .overview span{ padding:9px 18px; }
+  .overview span + span{ border-left:1px solid var(--line); }
+  .overview b{ color:var(--ink); font-family:Georgia,serif; font-size:15px; margin-right:5px; font-weight:600; }
+
+  /* ---------- gallery ---------- */
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width:640px){ .grid{ grid-template-columns:1fr; gap:18px; } }
+
+  .card{
+    display:flex; flex-direction:column; text-decoration:none; color:inherit;
+    background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 40%),var(--card);
+    border:1px solid var(--line); border-radius:3px; overflow:hidden;
+    transition:transform .35s ease,border-color .35s ease,background .35s ease;
+  }
+  .card:hover,.card:focus-visible{
+    transform:translateY(-4px); border-color:rgba(201,163,92,.45);
+    outline:none;
+  }
+  .card:active{ transform:translateY(-1px); }
+
+  .scene{ height:176px; position:relative; overflow:hidden; border-bottom:1px solid var(--line); }
+  .scene svg{ display:block; width:100%; height:100%; }
+  .hall-no{
+    position:absolute; top:14px; right:16px; z-index:2;
+    font-family:Georgia,serif; font-size:12px; letter-spacing:.3em; color:rgba(240,234,216,.75);
+  }
+  .hall-no::before{ content:"HALL "; font-size:9px; letter-spacing:.34em; color:rgba(240,234,216,.45); }
+
+  .body{ padding:22px 24px 24px; display:flex; flex-direction:column; flex:1; }
+  .tag{ font-size:10.5px; letter-spacing:.34em; color:var(--gold); font-weight:600; }
+  h2{
+    font-family:Georgia,"Songti SC",serif; font-weight:600;
+    font-size:24px; letter-spacing:.02em; margin:9px 0 5px; color:#f0ead9;
+  }
+  .zh{ color:#b7ab8d; font-size:14px; letter-spacing:.06em; margin-bottom:14px; }
+  .lines{
+    font-family:Georgia,"Times New Roman",serif; font-style:italic;
+    color:#a9a294; line-height:1.75; font-size:14.5px;
+  }
+  .note{ font-style:normal; font-family:inherit; color:var(--faint); font-size:13px; }
+  .go{
+    margin-top:auto; padding-top:20px;
+    font-size:13.5px; letter-spacing:.22em; color:var(--ink);
+    display:inline-flex; align-items:center; gap:10px;
+  }
+  .go::before{ content:""; width:26px; height:1px; background:var(--gold); transition:width .35s ease; }
+  .card:hover .go::before{ width:42px; }
+
+  footer{
+    text-align:center; color:var(--faint); font-size:13px; line-height:2;
+    margin-top:48px; letter-spacing:.08em;
+  }
+  footer .rule{ width:44px; height:1px; background:var(--gold); opacity:.6; margin:0 auto 20px; }
 </style>
 </head>
 <body>
 <div class="wrap">
+
   <header>
+    <div class="moon-rule"><span class="moon-dot"></span></div>
     <div class="kicker">PUISI INDONESIA · PANTUN MELAYU</div>
     <h1>印尼诗歌 3D 微缩场景</h1>
-    <p class="sub">共收录 8 首印尼经典诗篇：从马来传统四行诗，到现代诗的怒吼、暮雨、星夜、咒语视觉诗、孤月与虚空裂隙<br>点开任意一首，走进诗里的场景</p>
+    <p class="sub">从马来传统四行诗，到现代诗的怒吼与暮雨<br>点开任意一首，走进诗里的展厅</p>
+    <div class="overview" aria-label="馆藏概览">
+      <span><b>8</b>首诗</span>
+      <span><b>2</b>首 Pantun</span>
+      <span><b>4</b>首现代诗</span>
+      <span><b>2</b>首咒语派</span>
+    </div>
   </header>
-  <div class="grid">
+
+  <main class="grid">
+
+    <!-- 01 Pisang Emas -->
     <a class="card" href="pisang-emas.html">
-      <div class="scene sea"></div>
+      <div class="scene">
+        <span class="hall-no">01</span>
+        <svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s1sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0d1626"/><stop offset=".62" stop-color="#17303e"/><stop offset="1" stop-color="#1d4450"/>
+            </linearGradient>
+            <linearGradient id="s1sea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1a3d47"/><stop offset="1" stop-color="#0a1a22"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="118" fill="url(#s1sky)"/>
+          <rect y="118" width="400" height="58" fill="url(#s1sea)"/>
+          <g fill="#e9e2cc">
+            <circle cx="42" cy="26" r="1.3" opacity=".8"/><circle cx="96" cy="14" r="1" opacity=".55"/>
+            <circle cx="150" cy="34" r="1.2" opacity=".7"/><circle cx="238" cy="18" r="1" opacity=".5"/>
+            <circle cx="352" cy="22" r="1.3" opacity=".8"/><circle cx="378" cy="52" r="1" opacity=".5"/>
+            <circle cx="66" cy="58" r=".9" opacity=".45"/><circle cx="205" cy="52" r=".9" opacity=".4"/>
+          </g>
+          <!-- golden crescent moon, banana-curved -->
+          <path d="M306 22 a30 30 0 1 0 20 50 a24 24 0 1 1 -20 -50z" fill="#e3bd6d"/>
+          <path d="M306 22 a30 30 0 1 0 20 50 a24 24 0 1 1 -20 -50z" fill="none" stroke="#f2d894" stroke-width="1" opacity=".6"/>
+          <!-- distant headland -->
+          <path d="M0 118 L70 92 L140 108 L190 118 Z" fill="#0c1c26"/>
+          <path d="M400 118 L330 98 L282 112 L252 118 Z" fill="#0c1c26"/>
+          <!-- sailboat silhouette -->
+          <g fill="#07131b">
+            <path d="M168 128 L232 128 L220 142 L180 142 Z"/>
+            <rect x="198" y="74" width="3" height="56"/>
+            <path d="M203 76 L203 124 L234 124 Z"/>
+            <path d="M196 82 L196 124 L172 124 Z" opacity=".92"/>
+          </g>
+          <path d="M203 76 L203 124 L234 124 Z" fill="rgba(227,189,109,.16)"/>
+          <!-- moonlight on water -->
+          <g stroke="#d9b96a" stroke-linecap="round" opacity=".75">
+            <line x1="292" y1="126" x2="326" y2="126" stroke-width="2"/>
+            <line x1="298" y1="136" x2="322" y2="136" stroke-width="2"/>
+            <line x1="302" y1="147" x2="318" y2="147" stroke-width="2"/>
+            <line x1="305" y1="159" x2="315" y2="159" stroke-width="2"/>
+          </g>
+          <g stroke="rgba(190,220,225,.35)" stroke-linecap="round">
+            <line x1="30" y1="134" x2="78" y2="134"/><line x1="110" y1="150" x2="168" y2="150"/>
+            <line x1="238" y1="158" x2="282" y2="158"/><line x1="52" y1="162" x2="96" y2="162"/>
+          </g>
+        </svg>
+      </div>
       <div class="body">
         <div class="tag">PANTUN · 01</div>
         <h2>Pisang Emas</h2>
@@ -69,8 +176,67 @@
         <span class="go">进入海湾 →</span>
       </div>
     </a>
+
+    <!-- 02 Buah Cempedak -->
     <a class="card" href="cempedak.html">
-      <div class="scene kampung"></div>
+      <div class="scene">
+        <span class="hall-no">02</span>
+        <svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s2sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#101a14"/><stop offset=".7" stop-color="#1c2c1e"/><stop offset="1" stop-color="#24351f"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="176" fill="url(#s2sky)"/>
+          <circle cx="338" cy="34" r="17" fill="#e8dfc2"/>
+          <circle cx="338" cy="34" r="26" fill="none" stroke="rgba(232,223,194,.25)"/>
+          <g fill="#e9e2cc">
+            <circle cx="40" cy="22" r="1.2" opacity=".7"/><circle cx="120" cy="14" r="1" opacity=".5"/>
+            <circle cx="210" cy="28" r="1.1" opacity=".6"/><circle cx="272" cy="16" r=".9" opacity=".45"/>
+          </g>
+          <!-- big tree -->
+          <g fill="#0a140c">
+            <path d="M96 176 L104 104 L112 176 Z"/>
+            <path d="M104 118 L64 92 L70 86 L104 108 Z"/>
+            <path d="M106 112 L148 84 L153 90 L110 120 Z"/>
+            <circle cx="104" cy="62" r="44"/>
+            <circle cx="64" cy="82" r="28"/>
+            <circle cx="146" cy="80" r="30"/>
+          </g>
+          <g fill="#16281a" opacity=".85">
+            <circle cx="86" cy="50" r="20"/><circle cx="128" cy="58" r="17"/>
+          </g>
+          <!-- hanging fruit -->
+          <g fill="#c9a35c">
+            <ellipse cx="70" cy="104" rx="5" ry="9"/><ellipse cx="140" cy="98" rx="5" ry="9"/>
+            <ellipse cx="108" cy="112" rx="4.5" ry="8"/>
+          </g>
+          <!-- house silhouette with lit window -->
+          <g fill="#0a140c">
+            <path d="M238 176 L238 122 L292 92 L346 122 L346 176 Z"/>
+            <path d="M226 124 L292 86 L358 124 L348 124 L292 94 L236 124 Z"/>
+          </g>
+          <rect x="278" y="132" width="26" height="30" fill="#e3bd6d" opacity=".92"/>
+          <line x1="291" y1="132" x2="291" y2="162" stroke="#0a140c" stroke-width="2"/>
+          <line x1="278" y1="147" x2="304" y2="147" stroke="#0a140c" stroke-width="2"/>
+          <!-- fence -->
+          <g stroke="#060d08" stroke-width="5" stroke-linecap="round">
+            <line x1="0" y1="150" x2="400" y2="150"/><line x1="0" y1="164" x2="400" y2="164"/>
+          </g>
+          <g fill="#060d08">
+            <rect x="18" y="138" width="6" height="38"/><rect x="58" y="138" width="6" height="38"/>
+            <rect x="98" y="138" width="6" height="38"/><rect x="138" y="138" width="6" height="38"/>
+            <rect x="178" y="138" width="6" height="38"/><rect x="218" y="138" width="6" height="38"/>
+            <rect x="258" y="138" width="6" height="38"/><rect x="298" y="138" width="6" height="38"/>
+            <rect x="338" y="138" width="6" height="38"/><rect x="378" y="138" width="6" height="38"/>
+          </g>
+          <!-- fireflies -->
+          <g fill="#e8d98a">
+            <circle cx="186" cy="96" r="1.8" opacity=".9"/><circle cx="216" cy="122" r="1.4" opacity=".7"/>
+            <circle cx="160" cy="130" r="1.5" opacity=".8"/><circle cx="368" cy="104" r="1.6" opacity=".8"/>
+          </g>
+        </svg>
+      </div>
       <div class="body">
         <div class="tag">PANTUN · 02</div>
         <h2>Buah Cempedak</h2>
@@ -79,8 +245,52 @@
         <span class="go">走进甘榜 →</span>
       </div>
     </a>
+
+    <!-- 03 Aku -->
     <a class="card" href="aku.html">
-      <div class="scene storm"></div>
+      <div class="scene">
+        <span class="hall-no">03</span>
+        <svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s3sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#17141c"/><stop offset=".6" stop-color="#2b2126"/><stop offset="1" stop-color="#3a2620"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="176" fill="url(#s3sky)"/>
+          <!-- storm clouds -->
+          <g fill="#100e16" opacity=".9">
+            <ellipse cx="70" cy="18" rx="95" ry="26"/><ellipse cx="215" cy="8" rx="115" ry="28"/>
+            <ellipse cx="350" cy="20" rx="90" ry="24"/>
+          </g>
+          <!-- volcano -->
+          <path d="M120 176 L212 58 L238 58 L332 176 Z" fill="#191216"/>
+          <path d="M212 58 L238 58 L230 74 L220 74 Z" fill="#0d0a0e"/>
+          <path d="M225 74 L218 112 L228 140 L222 176" fill="none" stroke="#c65a2e" stroke-width="3" stroke-linecap="round"/>
+          <path d="M225 74 L240 104 L234 132" fill="none" stroke="#e08a3c" stroke-width="1.6" opacity=".8"/>
+          <circle cx="225" cy="52" r="4" fill="#e08a3c" opacity=".9"/>
+          <circle cx="214" cy="40" r="2.4" fill="#c65a2e" opacity=".7"/>
+          <circle cx="238" cy="36" r="1.8" fill="#e8a34c" opacity=".6"/>
+          <!-- wasteland -->
+          <path d="M0 176 L0 148 L90 140 L170 152 L400 146 L400 176 Z" fill="#0c090c"/>
+          <g stroke="#241a1c" stroke-width="2">
+            <line x1="34" y1="162" x2="84" y2="158"/><line x1="300" y1="164" x2="362" y2="160"/>
+          </g>
+          <!-- dead trees -->
+          <g stroke="#050405" stroke-width="4" stroke-linecap="round" fill="none">
+            <path d="M52 152 L56 112 M56 124 L38 106 M55 118 L74 100"/>
+            <path d="M356 150 L352 116 M353 128 L336 112 M354 122 L370 106"/>
+          </g>
+          <!-- lone wolf silhouette -->
+          <g fill="#000000">
+            <path d="M176 150 q4-10 16-11 l14-1 q10 0 14 6 l12-7 q3-2 5 1 l-6 9 q4 3 3 8 l-2 12 h-5 l-1-11 q-12 3-24 1 l-2 10 h-5 l1-12 q-9-1-13-6 l-8 5 q-3 2-5-1 l6-8 q-2-3 0-5z"/>
+            <circle cx="228" cy="140" r="1.6" fill="#e8a34c"/>
+          </g>
+          <!-- wind streaks -->
+          <g stroke="rgba(220,200,180,.28)" stroke-linecap="round" fill="none">
+            <path d="M20 84 q40-8 84-2"/><path d="M292 88 q42-8 88-2"/><path d="M60 104 q30-6 62-2"/>
+          </g>
+        </svg>
+      </div>
       <div class="body">
         <div class="tag">PUISI MODERN · 03</div>
         <h2>Aku</h2>
@@ -89,8 +299,60 @@
         <span class="go">闯入荒原 →</span>
       </div>
     </a>
+
+    <!-- 04 Aku Ingin -->
     <a class="card" href="aku-ingin.html">
-      <div class="scene rain"></div>
+      <div class="scene">
+        <span class="hall-no">04</span>
+        <svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s4sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1b1e2a"/><stop offset=".65" stop-color="#2e2a33"/><stop offset="1" stop-color="#3d2f2b"/>
+            </linearGradient>
+            <radialGradient id="s4glow" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="rgba(240,190,110,.55)"/><stop offset="1" stop-color="rgba(240,190,110,0)"/>
+            </radialGradient>
+          </defs>
+          <rect width="400" height="176" fill="url(#s4sky)"/>
+          <circle cx="64" cy="38" r="15" fill="#ddd5bd" opacity=".85"/>
+          <circle cx="64" cy="38" r="24" fill="none" stroke="rgba(221,213,189,.2)"/>
+          <!-- rooftops -->
+          <path d="M0 176 L0 128 L70 104 L140 128 L140 176 Z" fill="#12101a"/>
+          <path d="M252 176 L252 120 L326 96 L400 120 L400 176 Z" fill="#100e17"/>
+          <!-- courtyard wall + gate -->
+          <rect x="140" y="138" width="112" height="38" fill="#17141f"/>
+          <path d="M184 176 L184 150 a12 12 0 0 1 24 0 L208 176 Z" fill="#0a0910"/>
+          <!-- tree over wall -->
+          <g fill="#0d0b13">
+            <path d="M300 176 L306 116 L312 176 Z"/>
+            <circle cx="306" cy="92" r="34"/><circle cx="276" cy="108" r="22"/><circle cx="338" cy="106" r="23"/>
+          </g>
+          <!-- lantern -->
+          <circle cx="196" cy="104" r="42" fill="url(#s4glow)"/>
+          <line x1="196" y1="58" x2="196" y2="82" stroke="#0a0910" stroke-width="2.5"/>
+          <path d="M184 82 h24 l4 10 v20 l-4 10 h-24 l-4-10 v-20 Z" fill="#14101c" stroke="rgba(240,190,110,.5)"/>
+          <rect x="188" y="90" width="16" height="24" fill="#f0be6e"/>
+          <circle cx="196" cy="102" r="4.5" fill="#fff3d6"/>
+          <!-- rain -->
+          <g stroke="rgba(190,205,230,.4)" stroke-width="1.3" stroke-linecap="round">
+            <line x1="30" y1="10" x2="24" y2="30"/><line x1="84" y1="4" x2="78" y2="24"/>
+            <line x1="132" y1="16" x2="126" y2="36"/><line x1="238" y1="8" x2="232" y2="28"/>
+            <line x1="286" y1="20" x2="280" y2="40"/><line x1="348" y1="6" x2="342" y2="26"/>
+            <line x1="382" y1="34" x2="376" y2="54"/><line x1="52" y1="66" x2="46" y2="86"/>
+            <line x1="118" y1="74" x2="112" y2="94"/><line x1="262" y1="66" x2="256" y2="86"/>
+            <line x1="330" y1="60" x2="324" y2="80"/><line x1="160" y1="40" x2="154" y2="60"/>
+          </g>
+          <!-- embers rising -->
+          <g fill="#e8a34c">
+            <circle cx="222" cy="150" r="1.8" opacity=".9"/><circle cx="234" cy="132" r="1.4" opacity=".7"/>
+            <circle cx="216" cy="118" r="1.2" opacity=".6"/><circle cx="244" cy="152" r="1.3" opacity=".75"/>
+          </g>
+          <!-- wet ground reflection -->
+          <g stroke="rgba(240,190,110,.35)" stroke-linecap="round">
+            <line x1="182" y1="168" x2="212" y2="168" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
       <div class="body">
         <div class="tag">PUISI MODERN · 04</div>
         <h2>Aku Ingin</h2>
@@ -99,8 +361,64 @@
         <span class="go">走进暮雨庭院 →</span>
       </div>
     </a>
+
+    <!-- 05 Asmaradana -->
     <a class="card" href="asmaradana.html">
-      <div class="scene asmaradana"></div>
+      <div class="scene">
+        <span class="hall-no">05</span>
+        <svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s5sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0d1226"/><stop offset=".62" stop-color="#1d2440"/><stop offset="1" stop-color="#4a3a44"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="176" fill="url(#s5sky)"/>
+          <!-- dense stars -->
+          <g fill="#ece5cf">
+            <circle cx="26" cy="20" r="1.3"/><circle cx="66" cy="42" r="1" opacity=".7"/>
+            <circle cx="104" cy="16" r="1.4"/><circle cx="142" cy="38" r="1" opacity=".6"/>
+            <circle cx="178" cy="14" r="1.2"/><circle cx="216" cy="34" r="1" opacity=".7"/>
+            <circle cx="252" cy="16" r="1.4"/><circle cx="292" cy="40" r="1" opacity=".6"/>
+            <circle cx="330" cy="18" r="1.3"/><circle cx="368" cy="44" r="1" opacity=".7"/>
+            <circle cx="46" cy="72" r=".9" opacity=".5"/><circle cx="356" cy="76" r=".9" opacity=".5"/>
+            <circle cx="196" cy="58" r=".9" opacity=".55"/><circle cx="122" cy="64" r=".8" opacity=".45"/>
+          </g>
+          <path d="M104 16 L142 38 L178 14 L216 34 L252 16" fill="none" stroke="rgba(236,229,207,.28)" stroke-dasharray="2 4"/>
+          <!-- dawn band -->
+          <rect y="126" width="400" height="14" fill="rgba(216,150,110,.28)"/>
+          <!-- joglo roof silhouettes -->
+          <g fill="#0a0d1a">
+            <path d="M28 176 L28 140 L96 140 L96 176 Z"/>
+            <path d="M14 142 L62 112 L110 142 Z"/>
+            <path d="M38 118 L62 98 L86 118 Z"/>
+            <path d="M288 176 L288 146 L356 146 L356 176 Z"/>
+            <path d="M276 148 L322 122 L368 148 Z"/>
+            <path d="M300 128 L322 110 L344 128 Z"/>
+          </g>
+          <rect x="54" y="150" width="16" height="20" fill="#e3bd6d" opacity=".85"/>
+          <rect x="314" y="154" width="14" height="16" fill="#e3bd6d" opacity=".7"/>
+          <!-- kemuning tree centre -->
+          <g fill="#090c17">
+            <path d="M196 176 L200 128 L204 176 Z"/>
+            <circle cx="200" cy="106" r="30"/><circle cx="176" cy="120" r="19"/><circle cx="226" cy="118" r="20"/>
+          </g>
+          <g fill="#e8e0c8" opacity=".85">
+            <circle cx="188" cy="96" r="1.7"/><circle cx="210" cy="104" r="1.5"/>
+            <circle cx="198" cy="118" r="1.6"/><circle cx="222" cy="112" r="1.3"/>
+          </g>
+          <!-- bats -->
+          <g fill="#05070f">
+            <path d="M128 66 q10-9 20 0 q10-9 20 0 q-10 3-14 8 q-6-4-12 0 q-4-5-14-8z"/>
+            <path d="M262 82 q8-7 16 0 q8-7 16 0 q-8 2-11 6 q-5-3-10 0 q-3-4-11-6z"/>
+            <path d="M318 58 q6-6 13 0 q6-6 13 0 q-6 2-9 5 q-4-3-8 0 q-2-3-9-5z"/>
+          </g>
+          <!-- falling rain remnants -->
+          <g stroke="rgba(200,212,235,.35)" stroke-linecap="round">
+            <line x1="168" y1="138" x2="164" y2="152"/><line x1="238" y1="142" x2="234" y2="156"/>
+            <line x1="140" y1="150" x2="136" y2="162"/>
+          </g>
+        </svg>
+      </div>
       <div class="body">
         <div class="tag">PUISI MODERN · 05</div>
         <h2>Asmaradana</h2>
@@ -109,28 +427,155 @@
         <span class="go">走进爪哇星夜 →</span>
       </div>
     </a>
+
+    <!-- 06 Tragedi Winka & Sihka -->
     <a class="card" href="tragedi-winka-sihka.html">
-      <div class="scene mantra"></div>
+      <div class="scene">
+        <span class="hall-no">06</span>
+        <svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="400" height="176" fill="#12100e"/>
+          <rect x="18" y="14" width="364" height="148" fill="none" stroke="rgba(232,226,212,.18)"/>
+          <!-- spotlight -->
+          <path d="M200 0 L120 162 L280 162 Z" fill="rgba(240,220,180,.06)"/>
+          <ellipse cx="200" cy="160" rx="86" ry="7" fill="rgba(240,220,180,.08)"/>
+          <!-- fragmented typography -->
+          <g font-family="Georgia,serif" fill="#e8e2d4">
+            <text x="52" y="62" font-size="30" letter-spacing="3">kawin</text>
+            <text x="196" y="52" font-size="20" opacity=".55" letter-spacing="2">kawin</text>
+            <text x="300" y="66" font-size="26" opacity=".8">ka</text>
+            <text x="66" y="108" font-size="24" opacity=".85" letter-spacing="2">win</text>
+            <text x="150" y="100" font-size="34" fill="#c9a35c" letter-spacing="2">winka</text>
+            <text x="292" y="112" font-size="22" opacity=".6">sihka</text>
+            <text x="96" y="146" font-size="20" opacity=".5">sih</text>
+            <text x="196" y="142" font-size="24" opacity=".9">kasih</text>
+            <text x="300" y="146" font-size="20" fill="#c9a35c" opacity=".85">ku</text>
+          </g>
+          <g fill="#c9a35c">
+            <circle cx="182" cy="54" r="2.2"/><circle cx="282" cy="100" r="2.2"/><circle cx="182" cy="134" r="2.2"/>
+          </g>
+          <!-- fallen letters -->
+          <g font-family="Georgia,serif" fill="rgba(232,226,212,.4)" font-size="15">
+            <text x="150" y="164" transform="rotate(-14 150 164)">a</text>
+            <text x="252" y="166" transform="rotate(11 252 166)">n</text>
+            <text x="226" y="158" transform="rotate(-6 226 158)">i</text>
+          </g>
+        </svg>
+      </div>
       <div class="body">
         <div class="tag">PUISI MANTRA · 06</div>
         <h2>Tragedi Winka &amp; Sihka</h2>
         <div class="zh">《温卡与西卡的悲剧》· Sutardji Calzoum Bachri · 1971</div>
-        <p class="lines">kawin · kawin · ka / win<br>winka · winka · sihka<br>sih / ka · kasih · ku<br>…</p>
+        <p class="lines">kawin · kawin · ka<br>win winka · winka · sihka sih<br>ka · kasih · ku …</p>
         <span class="go">步入文字展厅 →</span>
       </div>
     </a>
+
+    <!-- 07 Malam Lebaran -->
     <a class="card" href="malam-lebaran.html">
-      <div class="scene moonlit"></div>
+      <div class="scene">
+        <span class="hall-no">07</span>
+        <svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s7sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0a0e18"/><stop offset="1" stop-color="#141a28"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="176" fill="url(#s7sky)"/>
+          <g fill="#ece5cf">
+            <circle cx="36" cy="24" r="1.1" opacity=".7"/><circle cx="96" cy="14" r=".9" opacity=".5"/>
+            <circle cx="310" cy="18" r="1" opacity=".6"/><circle cx="366" cy="36" r="1.2" opacity=".75"/>
+            <circle cx="150" cy="30" r=".8" opacity=".4"/><circle cx="258" cy="44" r=".8" opacity=".4"/>
+          </g>
+          <!-- the lone moon -->
+          <circle cx="200" cy="62" r="34" fill="#efe8d2"/>
+          <circle cx="200" cy="62" r="34" fill="none" stroke="rgba(239,232,210,.35)"/>
+          <circle cx="200" cy="62" r="48" fill="none" stroke="rgba(239,232,210,.14)"/>
+          <circle cx="188" cy="52" r="6" fill="rgba(180,170,145,.35)"/>
+          <circle cx="212" cy="74" r="4" fill="rgba(180,170,145,.3)"/>
+          <!-- ground -->
+          <path d="M0 176 L0 150 Q200 136 400 150 L400 176 Z" fill="#070a11"/>
+          <!-- gravestones -->
+          <g fill="#1a2130">
+            <path d="M66 158 v-18 a8 8 0 0 1 16 0 v18 Z"/>
+            <path d="M118 162 v-14 a6.5 6.5 0 0 1 13 0 v14 Z"/>
+            <path d="M188 160 v-22 a9 9 0 0 1 18 0 v22 Z"/>
+            <path d="M262 162 v-15 a7 7 0 0 1 14 0 v15 Z"/>
+            <path d="M318 158 v-19 a8 8 0 0 1 16 0 v19 Z"/>
+          </g>
+          <g stroke="rgba(239,232,210,.4)" stroke-width="1.4" fill="none">
+            <path d="M66 144 a8 8 0 0 1 16 0"/>
+            <path d="M188 142 a9 9 0 0 1 18 0"/>
+            <path d="M318 143 a8 8 0 0 1 16 0"/>
+          </g>
+          <!-- frangipani silhouette -->
+          <g stroke="#05070d" stroke-width="4" stroke-linecap="round" fill="none">
+            <path d="M352 158 L350 118 M350 130 L330 112 M351 124 L368 104"/>
+          </g>
+          <g fill="#e8e0c8" opacity=".8">
+            <circle cx="330" cy="110" r="2.4"/><circle cx="368" cy="102" r="2.4"/><circle cx="350" cy="114" r="2"/>
+          </g>
+        </svg>
+      </div>
       <div class="body">
         <div class="tag">PUISI MODERN · 07</div>
         <h2>Malam Lebaran</h2>
         <div class="zh">《开斋节之夜》· Sitor Situmorang · 1955</div>
-        <p class="lines">Bulan di atas kuburan.<br><br>（全诗仅此一句：<br>坟茔之上的月亮。）</p>
+        <p class="lines">Bulan di atas kuburan.<br><span class="note">（全诗仅此一句：坟茔之上的月亮。）</span></p>
         <span class="go">步入孤月墓园 →</span>
       </div>
     </a>
+
+    <!-- 08 Sepisau Luka -->
     <a class="card" href="sepisau-luka.html">
-      <div class="scene blade"></div>
+      <div class="scene">
+        <span class="hall-no">08</span>
+        <svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s8rift" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="rgba(200,60,50,0)"/>
+              <stop offset=".5" stop-color="#e8e2d4"/>
+              <stop offset="1" stop-color="rgba(200,60,50,0)"/>
+            </linearGradient>
+            <radialGradient id="s8void" cx=".5" cy=".5" r=".65">
+              <stop offset="0" stop-color="#16121c"/><stop offset="1" stop-color="#07060a"/>
+            </radialGradient>
+          </defs>
+          <rect width="400" height="176" fill="url(#s8void)"/>
+          <!-- faint dust stars -->
+          <g fill="#cfc8b8">
+            <circle cx="44" cy="30" r="1" opacity=".5"/><circle cx="110" cy="140" r=".9" opacity=".4"/>
+            <circle cx="356" cy="34" r="1.1" opacity=".55"/><circle cx="318" cy="146" r=".9" opacity=".4"/>
+            <circle cx="70" cy="96" r=".8" opacity=".35"/><circle cx="338" cy="92" r=".8" opacity=".35"/>
+          </g>
+          <!-- cracked void planes -->
+          <g stroke="rgba(190,180,165,.16)" fill="none">
+            <path d="M0 44 L120 78 L60 130 L0 150"/>
+            <path d="M400 36 L292 74 L348 128 L400 142"/>
+            <path d="M120 78 L86 176"/><path d="M292 74 L322 176"/>
+          </g>
+          <!-- the slash of light -->
+          <path d="M52 138 L348 38 L356 44 L64 150 Z" fill="rgba(200,60,50,.28)"/>
+          <path d="M58 134 L344 40 L348 44 L66 144 Z" fill="url(#s8rift)"/>
+          <line x1="62" y1="138" x2="346" y2="42" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+          <!-- blade tip glint -->
+          <g stroke="#f4e9d0" stroke-linecap="round">
+            <line x1="346" y1="30" x2="346" y2="54" stroke-width="1.4"/>
+            <line x1="334" y1="42" x2="358" y2="42" stroke-width="1.4"/>
+          </g>
+          <circle cx="346" cy="42" r="3" fill="#fff6e0"/>
+          <!-- dripping thorns / notes below the cut -->
+          <g fill="#b23a30">
+            <path d="M150 116 q4 10 0 16 q-4-6 0-16z" opacity=".85"/>
+            <path d="M206 98 q3.4 8.4 0 13.6 q-3.4-5.2 0-13.6z" opacity=".7"/>
+            <path d="M262 80 q3 7.4 0 12 q-3-4.6 0-12z" opacity=".55"/>
+          </g>
+          <!-- song ripples -->
+          <g fill="none" stroke="rgba(201,163,92,.4)">
+            <circle cx="150" cy="140" r="7"/><circle cx="150" cy="140" r="13" opacity=".55"/>
+            <circle cx="262" cy="100" r="6"/><circle cx="262" cy="100" r="11" opacity=".5"/>
+          </g>
+        </svg>
+      </div>
       <div class="body">
         <div class="tag">PUISI MANTRA · 08</div>
         <h2>Sepisau Luka</h2>
@@ -139,8 +584,15 @@
         <span class="go">步入虚空裂隙 →</span>
       </div>
     </a>
-  </div>
-  <footer>每首诗都带研习卡片：韵脚、译文与词条释义<br>拖动旋转 · 双指缩放 · 纯净视角</footer>
+
+  </main>
+
+  <footer>
+    <div class="rule"></div>
+    每首诗都带研习卡片：韵脚、译文与词条释义<br>
+    拖动旋转 · 双指缩放 · 纯净视角
+  </footer>
+
 </div>
 </body>
 </html>
