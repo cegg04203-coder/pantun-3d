@@ -1328,15 +1328,16 @@
       upperMesh.receiveShadow = true;
       upperGroup.add(upperMesh);
 
-      // Inner cleaved crystalline facet attached cleanly to upper half (offset slightly outside cut face to avoid Z-fighting)
-      const facetGeo = createFracturedCleavePlane(cutLength * 0.95, D * 0.90, 28, 8, 1.0);
+      // Inner cleaved crystalline facet attached cleanly to upper half (facing down into the gap)
+      const facetGeo = createFracturedCleavePlane(cutLength * 0.94, D * 0.88, 28, 8, 1.0);
+      facetGeo.rotateX(Math.PI / 2); // +Z normal becomes -Y (downward), length stays along X, depth along Z
       const upperFacet = new THREE.Mesh(facetGeo, fractureMat);
-      upperFacet.position.set(0, (cutLeftY + cutRightY) * 0.5, 0);
+      upperFacet.position.set(
+        -cutNormal.x * 0.044,
+        (cutLeftY + cutRightY) * 0.5 - cutNormal.y * 0.044,
+        0
+      );
       upperFacet.rotation.z = cutAngle;
-      // Face downward into the gap (offset -0.046 along cutNormal so clear of bevel)
-      upperFacet.position.x -= cutNormal.x * 0.048;
-      upperFacet.position.y -= cutNormal.y * 0.048;
-      upperFacet.rotation.x = Math.PI / 2;
       upperGroup.add(upperFacet);
 
       // --- LOWER HALF ---
@@ -1357,13 +1358,15 @@
       lowerMesh.receiveShadow = true;
       lowerGroup.add(lowerMesh);
 
-      const lowerFacetGeo = createFracturedCleavePlane(cutLength * 0.95, D * 0.90, 28, 8, -1.0);
+      const lowerFacetGeo = createFracturedCleavePlane(cutLength * 0.94, D * 0.88, 28, 8, -1.0);
+      lowerFacetGeo.rotateX(-Math.PI / 2); // +Z normal becomes +Y (upward), length stays along X, depth along Z
       const lowerFacet = new THREE.Mesh(lowerFacetGeo, fractureMat);
-      lowerFacet.position.set(0, (cutLeftY + cutRightY) * 0.5, 0);
+      lowerFacet.position.set(
+        cutNormal.x * 0.044,
+        (cutLeftY + cutRightY) * 0.5 + cutNormal.y * 0.044,
+        0
+      );
       lowerFacet.rotation.z = cutAngle;
-      lowerFacet.position.x += cutNormal.x * 0.048;
-      lowerFacet.position.y += cutNormal.y * 0.048;
-      lowerFacet.rotation.x = -Math.PI / 2;
       lowerGroup.add(lowerFacet);
 
       // Subtle architectural smoked-glass veil plates flanking the monolith (clean offset, zero Z-fighting)
