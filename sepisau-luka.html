@@ -1222,14 +1222,22 @@
       rightPanel.rotation.y = -Math.PI / 2;
       envScene.add(rightPanel);
 
-      // Front subtle cool fill card so blade face catches refined gradient
+      // Front cool studio softbox strip so brushed-steel blade gleams crisply against dark monolith
       const frontCard = new THREE.Mesh(
-        new THREE.PlaneGeometry(12, 6),
-        new THREE.MeshBasicMaterial({ color: 0x5c6f85, side: THREE.DoubleSide })
+        new THREE.PlaneGeometry(14, 7),
+        new THREE.MeshBasicMaterial({ color: 0xb8cde4, side: THREE.DoubleSide })
       );
-      frontCard.position.set(0, 4.5, 11);
+      frontCard.position.set(1.5, 5.2, 10.5);
       frontCard.rotation.y = Math.PI;
       envScene.add(frontCard);
+
+      const frontAccent = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.2, 10),
+        new THREE.MeshBasicMaterial({ color: 0xf4f9ff, side: THREE.DoubleSide })
+      );
+      frontAccent.position.set(-5.5, 5.8, 9.2);
+      frontAccent.rotation.y = Math.PI * 0.82;
+      envScene.add(frontAccent);
 
       // Restrained low crimson accent strip behind for warm metallic edge glint
       const crimsonAccent = new THREE.Mesh(
@@ -1398,20 +1406,20 @@
 
       // Delicate luminous hairline filament inside the chasm (triggers subtle bloom > 0.86)
       const filamentMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(1.45, 0.28, 0.26), // HDR subtle crimson-vermilion
+        color: new THREE.Color(1.38, 0.29, 0.27), // HDR subtle crimson-vermilion
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.84,
         toneMapped: false
       });
       const filamentMesh = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.014, cutLength * 0.82, 6, 12),
+        new THREE.CapsuleGeometry(0.012, cutLength * 0.78, 10, 20),
         filamentMat
       );
       filamentMesh.rotation.z = Math.PI / 2;
-      filamentMesh.position.z = -0.04;
+      filamentMesh.position.z = -0.06;
       fissureGroup.add(filamentMesh);
 
-      // Soft volumetric glow sheet emanating out of the diagonal rift (custom shader, no hard edges)
+      // Soft volumetric glow sheet emanating out of the diagonal rift (strict zero-edge falloff)
       const glowSheetMat = new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
@@ -1420,7 +1428,7 @@
         uniforms: {
           uColorCore: { value: new THREE.Color(0xd93a38) },
           uColorOuter: { value: new THREE.Color(0xe67a4e) },
-          uIntensity: { value: 0.62 },
+          uIntensity: { value: 0.56 },
           uTime: { value: 0 }
         },
         vertexShader: `
@@ -1439,27 +1447,24 @@
           void main() {
             float dx = (vUv.x - 0.5) * 2.0;
             float dy = (vUv.y - 0.5) * 2.0;
-            float along = smoothstep(1.0, 0.14, abs(dx));
-            float across = exp(-dy * dy * 11.5);
-            float halo = exp(-dy * dy * 3.2) * 0.36;
+            float along = smoothstep(0.98, 0.18, abs(dx));
+            float edgeY = smoothstep(0.98, 0.12, abs(dy));
+            float across = exp(-dy * dy * 10.5);
+            float halo = exp(-dy * dy * 3.4) * 0.30;
             float pulse = 0.90 + 0.10 * sin(uTime * 1.15 + dx * 2.4);
-            float alpha = (across + halo) * along * uIntensity * pulse;
-            vec3 col = mix(uColorOuter, uColorCore, clamp(across * 1.2, 0.0, 1.0));
+            float alpha = (across + halo) * along * edgeY * uIntensity * pulse;
+            vec3 col = mix(uColorOuter, uColorCore, clamp(across * 1.25, 0.0, 1.0));
             gl_FragColor = vec4(col * alpha, alpha);
           }
         `
       });
 
-      const glowFront = new THREE.Mesh(new THREE.PlaneGeometry(cutLength * 1.12, 0.72), glowSheetMat);
-      glowFront.position.z = 0.24;
+      const glowFront = new THREE.Mesh(new THREE.PlaneGeometry(cutLength * 1.12, 0.92), glowSheetMat);
+      glowFront.position.z = 0.22;
       fissureGroup.add(glowFront);
 
-      const glowMid = new THREE.Mesh(new THREE.PlaneGeometry(cutLength * 1.08, 0.62), glowSheetMat);
-      glowMid.position.z = 0.0;
-      fissureGroup.add(glowMid);
-
-      const glowBack = new THREE.Mesh(new THREE.PlaneGeometry(cutLength * 1.12, 0.72), glowSheetMat);
-      glowBack.position.z = -0.26;
+      const glowBack = new THREE.Mesh(new THREE.PlaneGeometry(cutLength * 1.12, 0.92), glowSheetMat);
+      glowBack.position.z = -0.22;
       fissureGroup.add(glowBack);
 
       group.add(fissureGroup);
@@ -1584,11 +1589,11 @@
         map: bladeTex.map,
         roughnessMap: bladeTex.roughnessMap,
         bumpMap: bladeTex.bumpMap,
-        bumpScale: 0.008,
-        color: new THREE.Color(0xc2ccd8),
-        metalness: 0.90,
-        roughness: 0.30,
-        envMapIntensity: 1.55
+        bumpScale: 0.009,
+        color: new THREE.Color(0xdce6f2),
+        metalness: 0.92,
+        roughness: 0.24,
+        envMapIntensity: 1.95
       });
 
       const bladeMesh = new THREE.Mesh(sharpBladeGeo, bladeMat);
@@ -2226,10 +2231,15 @@
       rimLight.position.set(-6.5, 6.2, -5.8);
       scene.add(rimLight);
 
-      // 4. Gentle front-right cool sculptural fill so blade faces never fall dead black
-      const fillLight = new THREE.DirectionalLight(0x7c93ad, 0.92);
-      fillLight.position.set(5.8, 4.2, 6.4);
+      // 4. Gentle front-right cool sculptural fill so blade faces gleam clearly
+      const fillLight = new THREE.DirectionalLight(0x9ab4cf, 1.25);
+      fillLight.position.set(5.4, 4.6, 6.8);
       scene.add(fillLight);
+
+      // 4b. Dedicated grazing silver specular accent targeting the floating blade spine
+      const bladeKeyLight = new THREE.PointLight(0xeef6ff, 5.2, 6.5, 1.5);
+      bladeKeyLight.position.set(1.65, 4.25, 3.15);
+      scene.add(bladeKeyLight);
 
       // 5. Internal restrained crimson-vermilion fissure lights (warm vs cool contrast)
       const fissureLightA = new THREE.PointLight(0xe23a36, 4.2, 7.2, 1.6);
@@ -2445,6 +2455,10 @@
           </div>
           <div class="term-desc">${entry.desc}</div>
         `;
+        const termPanel = document.getElementById('term-panel');
+        if (termPanel) {
+          termPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
       }
       allTermButtons.forEach((btn) => {
         btn.addEventListener('click', () => selectGlossaryTerm(btn.dataset.term));

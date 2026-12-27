@@ -639,9 +639,9 @@
         top: auto;
         right: 10px;
         left: 10px;
-        bottom: calc(108px + var(--safe-bottom));
+        bottom: calc(122px + var(--safe-bottom));
         width: auto;
-        max-height: 44vh;
+        max-height: 40vh;
         transform-origin: bottom center;
         transform: translateY(14px) scale(0.98);
       }
@@ -1492,12 +1492,13 @@
           col = mix(col, zenith, smoothstep(0.20, 0.82, hPos));
 
           // Subtle pale cyan-lavender horizon shimmer as Eid morning approaches
-          float horizonBand = exp(-pow((hPos - 0.045) * 9.0, 2.0));
+          float hb = (hPos - 0.045) * 9.0;
+          float horizonBand = exp(-(hb * hb));
           float eastSide = smoothstep(-0.3, 0.85, -dir.z * 0.85 + dir.x * 0.45);
           col += dawnBand * horizonBand * eastSide * uDawn * 0.34;
 
           // Broad atmospheric moon scatter in the sky dome
-          float mDot = max(0.0, dot(dir, normalize(uMoonDir)));
+          float mDot = max(0.0001, dot(dir, normalize(uMoonDir)));
           float haloBroad = pow(mDot, 6.0) * 0.19;
           float haloInner = pow(mDot, 28.0) * 0.26;
           vec3 moonGlowCol = mix(vec3(0.56, 0.72, 0.94), vec3(0.76, 0.78, 0.92), uDawn);
@@ -2108,7 +2109,7 @@
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);
         const y = pos.getY(i);
-        const t = y / 0.46;
+        const t = Math.max(0, y / 0.46);
         // Graceful droop outward + slight V-fold along midrib
         const droopZ = -Math.pow(t, 1.9) * 0.11;
         const vFold = Math.abs(x) * 0.18;
