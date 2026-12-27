@@ -1,0 +1,2629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sepisau Luka · Sutardji Calzoum Bachri — 3D 诗学雕塑装置</title>
+  <style>
+    :root {
+      --bg-void: #12161c;
+      --ink-primary: #eceae6;
+      --ink-secondary: rgba(236, 234, 230, 0.80);
+      --ink-muted: rgba(214, 214, 218, 0.56);
+      --glass-bg: rgba(18, 21, 27, 0.72);
+      --glass-card: rgba(20, 22, 28, 0.84);
+      --glass-border: rgba(220, 226, 236, 0.14);
+      --glass-border-strong: rgba(226, 232, 242, 0.28);
+      --accent-silver: #cfd9e6;
+      --accent-crimson: #c74246;
+      --accent-crimson-soft: rgba(199, 66, 70, 0.20);
+      --accent-amber: #d4835f;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    #scene-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      touch-action: none;
+    }
+
+    /* Subtle gallery vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 52%, rgba(8, 10, 14, 0.48) 100%);
+    }
+
+    /* Minimal Loading Veil */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: radial-gradient(circle at 50% 44%, #1d222b 0%, #101318 100%);
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-title {
+      font-family: var(--font-serif);
+      font-size: 1.38rem;
+      letter-spacing: 0.22em;
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+    .loader-sub {
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      color: var(--ink-muted);
+    }
+    .loader-line {
+      width: 132px;
+      height: 1.5px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      border-radius: 2px;
+    }
+    .loader-line::after {
+      content: "";
+      display: block;
+      width: 44%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--accent-crimson), #e8d8d0, transparent);
+      animation: slideLoad 1.25s ease-in-out infinite;
+    }
+    @keyframes slideLoad {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(270%); }
+    }
+
+    /* HUD Layer */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      transition: opacity 0.38s ease, visibility 0.38s ease;
+    }
+    body.pure-view .hud-layer {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    body.pure-view .hud-layer * {
+      pointer-events: none !important;
+    }
+
+    /* Subtle Restore Pill in Pure View */
+    #pure-restore-btn {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      right: 16px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(226, 232, 240, 0.22);
+      background: rgba(16, 19, 24, 0.52);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(236, 234, 230, 0.78);
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s ease, background 0.2s ease, color 0.2s ease;
+    }
+    body.pure-view #pure-restore-btn {
+      opacity: 0.52;
+      pointer-events: auto;
+    }
+    body.pure-view #pure-restore-btn:hover,
+    body.pure-view #pure-restore-btn:active {
+      opacity: 0.96;
+      background: rgba(24, 28, 35, 0.84);
+      color: var(--ink-primary);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: absolute;
+      top: calc(14px + var(--safe-top));
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .top-left {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-size: 12.5px;
+      letter-spacing: 0.04em;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+    .home-link:hover {
+      border-color: var(--glass-border-strong);
+      color: var(--ink-primary);
+      background: rgba(30, 35, 44, 0.86);
+    }
+    .home-link svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.85;
+    }
+
+    .title-block {
+      padding: 7px 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(18, 21, 27, 0.72), rgba(18, 21, 27, 0.36));
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .title-main {
+      font-family: var(--font-serif);
+      font-size: clamp(0.95rem, 2.2vw, 1.16rem);
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      color: var(--ink-primary);
+      line-height: 1.25;
+    }
+    .title-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+    .pill-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      opacity: 0.86;
+    }
+    .pill-btn:hover {
+      border-color: var(--glass-border-strong);
+      color: var(--ink-primary);
+      background: rgba(30, 35, 44, 0.86);
+    }
+    .pill-btn.active {
+      border-color: rgba(199, 66, 70, 0.62);
+      background: rgba(154, 42, 48, 0.30);
+      color: #f8ecec;
+      box-shadow: 0 0 16px rgba(199, 66, 70, 0.18);
+    }
+
+    /* Right-side Floating Study Card (Dark Slate Translucent Gallery Panel) */
+    #study-card {
+      position: absolute;
+      top: calc(74px + var(--safe-top));
+      right: 16px;
+      width: min(378px, calc(100vw - 32px));
+      max-height: calc(100vh - 166px - var(--safe-top) - var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      border: 1px solid rgba(220, 226, 236, 0.18);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(212, 224, 238, 0.06), transparent 52%),
+        radial-gradient(circle at 88% 92%, rgba(199, 66, 70, 0.09), transparent 52%),
+        var(--glass-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(14px) scale(0.985);
+      transition: opacity 0.30s ease, transform 0.30s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    #study-card.open {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 11px;
+      border-bottom: 1px solid rgba(220, 226, 236, 0.11);
+      flex-shrink: 0;
+    }
+    .card-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--ink-primary);
+    }
+    .card-meta {
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+    }
+    .card-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(220, 226, 236, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      transition: all 0.2s ease;
+    }
+    .card-close:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--ink-primary);
+    }
+
+    .card-body {
+      padding: 14px 16px 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    .card-body::-webkit-scrollbar {
+      width: 4px;
+    }
+    .card-body::-webkit-scrollbar-thumb {
+      background: rgba(220, 226, 236, 0.22);
+      border-radius: 4px;
+    }
+
+    .stanza {
+      margin-bottom: 13px;
+      padding-bottom: 11px;
+      border-bottom: 1px dashed rgba(220, 226, 236, 0.12);
+    }
+    .stanza:last-of-type {
+      margin-bottom: 10px;
+      padding-bottom: 4px;
+      border-bottom: none;
+    }
+    .stanza-label {
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(207, 217, 230, 0.62);
+      margin-bottom: 6px;
+    }
+    .poem-id {
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      line-height: 1.72;
+      color: #f0eee9;
+      letter-spacing: 0.02em;
+    }
+    .poem-zh {
+      margin-top: 5px;
+      font-size: 12.4px;
+      line-height: 1.66;
+      color: var(--ink-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    .poetics-note {
+      font-size: 12.2px;
+      line-height: 1.7;
+      color: rgba(228, 230, 234, 0.80);
+    }
+
+    /* Clickable Glossary Terms */
+    .term {
+      display: inline;
+      font-family: inherit;
+      font-size: inherit;
+      font-style: italic;
+      color: #eba09a;
+      background: rgba(199, 66, 70, 0.18);
+      border: none;
+      border-bottom: 1px solid rgba(222, 122, 118, 0.68);
+      border-radius: 3px;
+      padding: 0 4px 1px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .term:hover,
+    .term.selected {
+      background: rgba(199, 66, 70, 0.44);
+      color: #fff6f5;
+      border-bottom-color: #ffd3cf;
+    }
+
+    .term-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .term-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(220, 120, 118, 0.34);
+      background: rgba(199, 66, 70, 0.12);
+      color: #f0bab5;
+      font-family: var(--font-serif);
+      font-size: 12px;
+      font-style: italic;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .term-chip:hover,
+    .term-chip.selected {
+      background: rgba(199, 66, 70, 0.36);
+      border-color: rgba(244, 178, 174, 0.72);
+      color: #ffffff;
+    }
+
+    /* Term Explanation Panel */
+    .term-panel {
+      margin-top: 6px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid rgba(212, 131, 95, 0.28);
+      background: rgba(13, 15, 20, 0.74);
+      transition: all 0.24s ease;
+    }
+    .term-panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .term-word {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-style: italic;
+      font-weight: 600;
+      color: #f2b4ad;
+    }
+    .term-tag {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(199, 66, 70, 0.22);
+      color: #f3c2bc;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .term-desc {
+      font-size: 12.2px;
+      line-height: 1.66;
+      color: rgba(236, 234, 230, 0.88);
+    }
+    .term-hint {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: absolute;
+      bottom: calc(16px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: auto;
+      max-width: calc(100vw - 24px);
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+    }
+
+    .dock-btn {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+    .dock-btn:hover {
+      color: var(--ink-primary);
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .dock-btn.active {
+      background: rgba(220, 228, 240, 0.16);
+      border-color: rgba(220, 228, 240, 0.28);
+      color: #ffffff;
+    }
+    .dock-btn.mode-cold.active {
+      background: rgba(142, 168, 196, 0.26);
+      border-color: rgba(190, 212, 236, 0.48);
+      color: #f0f6fc;
+    }
+    .dock-btn.mode-warm.active {
+      background: rgba(182, 58, 56, 0.34);
+      border-color: rgba(226, 124, 108, 0.56);
+      color: #fff2ef;
+    }
+
+    /* Mobile Responsive Layout */
+    @media (max-width: 720px) {
+      .top-bar {
+        top: calc(10px + var(--safe-top));
+        left: 10px;
+        right: 10px;
+        gap: 6px;
+        align-items: flex-start;
+      }
+      .top-left {
+        gap: 6px;
+      }
+      .home-link {
+        padding: 6px 10px;
+        font-size: 11.5px;
+      }
+      .title-block {
+        padding: 6px 10px;
+      }
+      .title-main {
+        font-size: 13px;
+      }
+      .title-sub {
+        font-size: 9.5px;
+      }
+      .top-actions {
+        gap: 5px;
+      }
+      .pill-btn {
+        padding: 6px 9px;
+        font-size: 11.5px;
+        gap: 4px;
+      }
+
+      /* Mobile bottom drawer keeping upper 3D centerpiece unobscured */
+      #study-card {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: calc(106px + var(--safe-bottom));
+        width: auto;
+        max-height: 40vh;
+        transform: translateY(16px);
+      }
+      #study-card.open {
+        transform: translateY(0);
+      }
+
+      .bottom-dock {
+        bottom: calc(10px + var(--safe-bottom));
+        flex-direction: column;
+        gap: 6px;
+        width: calc(100vw - 20px);
+      }
+      .dock-group {
+        max-width: 100%;
+        justify-content: center;
+      }
+      .dock-btn {
+        padding: 6px 11px;
+        font-size: 11.5px;
+      }
+    }
+
+    /* Error Fallback */
+    #error-banner {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(14, 17, 22, 0.94);
+      text-align: center;
+    }
+    #error-banner .error-box {
+      max-width: 420px;
+      padding: 24px;
+      border-radius: 14px;
+      border: 1px solid rgba(199, 66, 70, 0.42);
+      background: rgba(22, 25, 31, 0.96);
+    }
+    #error-banner h2 {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      margin-bottom: 10px;
+      color: #f2b4ad;
+    }
+    #error-banner p {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="loader">
+    <div class="loader-title">SEPISAU LUKA</div>
+    <div class="loader-line"></div>
+    <div class="loader-sub">正在构筑虚空裂隙与悬浮雕塑…</div>
+  </div>
+
+  <div id="error-banner">
+    <div class="error-box">
+      <h2>3D 装置加载受限</h2>
+      <p id="error-msg">请确认网络可访问 Three.js CDN 且浏览器已开启 WebGL。</p>
+    </div>
+  </div>
+
+  <div id="canvas-container">
+    <canvas id="scene-canvas"></canvas>
+  </div>
+  <div class="vignette"></div>
+
+  <!-- Restore button shown only in Pure View -->
+  <button id="pure-restore-btn" type="button" title="退出纯净视角 (H)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+    <span>恢复界面 (H)</span>
+  </button>
+
+  <div class="hud-layer">
+    <header class="top-bar">
+      <div class="top-left">
+        <a class="home-link" href="./index.html" title="返回印尼诗歌 3D 合集首页">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <span>返回合集首页</span>
+        </a>
+        <div class="title-block">
+          <div class="title-main">Sepisau Luka · Sutardji Calzoum Bachri</div>
+          <div class="title-sub">《一刀之伤》· 印尼咒语派超现实诗境</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-card" class="pill-btn" type="button" aria-expanded="false" title="展开/收起研习卡片">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span>研习卡片</span>
+        </button>
+
+        <button id="btn-audio" class="pill-btn" type="button" aria-pressed="false" title="空间共鸣与金属轻鸣开关 (M)">
+          <svg id="icon-audio-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+          <svg id="icon-audio-on" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <span>声音开关</span>
+        </button>
+
+        <button id="btn-pure" class="pill-btn" type="button" title="纯净视角，隐藏全部 HUD (H)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+          <span>纯净视角</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Study Card -->
+    <aside id="study-card" aria-label="《Sepisau Luka》研习卡片">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <div class="card-title">《Sepisau Luka》诗学与意象研习</div>
+          <div class="card-meta">Sutardji Calzoum Bachri · 咒语派代表作 · 点击词条赏析</div>
+        </div>
+        <button id="btn-card-close" class="card-close" type="button" aria-label="关闭研习卡片">×</button>
+      </div>
+
+      <div class="card-body">
+        <div class="stanza">
+          <div class="stanza-label">核心咒语诗节 · Excerpt</div>
+          <div class="poem-id">
+            <button class="term" type="button" data-term="Sepisau">sepisau</button> <button class="term" type="button" data-term="Luka">luka</button> sepisau duri<br/>
+            sepikul dosa sepukau <button class="term" type="button" data-term="Sunyi">sepi</button><br/>
+            sepisau duka serisau diri<br/>
+            sepisau sepi sepisau nyanyi
+          </div>
+          <div class="poem-zh">
+            一刀之伤，一刃之棘<br/>
+            一肩之罪，一咒之寂<br/>
+            一刀之哀，一身之悸<br/>
+            一刀之寂静，一刀之歌吟
+          </div>
+        </div>
+
+        <div class="stanza">
+          <div class="stanza-label">终句回响 · Resonance</div>
+          <div class="poem-id">
+            sampai pisaunya ke dalam nyanyi
+          </div>
+          <div class="poem-zh">
+            直至那刀锋没入无声的歌唱
+          </div>
+        </div>
+
+        <div class="stanza">
+          <div class="stanza-label">意象解读 · Poetics</div>
+          <p class="poetics-note">
+            被誉为印尼现代诗“咒语派之父”的苏塔尔吉（Sutardji Calzoum Bachri）在《O Amuk Kapak》诗集中践行
+            <button class="term" type="button" data-term="Puisi Mantra">Puisi Mantra</button>
+            宣言——将词语从日常说教中解放出来。锋利的刀刃劈开
+            <button class="term" type="button" data-term="Sunyi">Sunyi</button>
+            与虚空，裂缝深处极克制的暗红微光并非血腥，而是存在被剖开后的清醒与温度；最终，痛感被锻造成冷峻的
+            <button class="term" type="button" data-term="Sajak">Sajak</button>
+            ，化作升散于寂静之中的回响。
+          </p>
+
+          <div class="term-chips" aria-label="核心词条快捷索引">
+            <button class="term-chip" type="button" data-term="Sepisau">Sepisau</button>
+            <button class="term-chip" type="button" data-term="Luka">Luka</button>
+            <button class="term-chip" type="button" data-term="Puisi Mantra">Puisi Mantra</button>
+            <button class="term-chip" type="button" data-term="Sunyi">Sunyi</button>
+            <button class="term-chip" type="button" data-term="Sajak">Sajak</button>
+          </div>
+        </div>
+
+        <div id="term-panel" class="term-panel">
+          <div id="term-content">
+            <div class="term-hint">点击上方高亮词条（如 <em>Sepisau</em>、<em>Luka</em>、<em>Puisi Mantra</em>、<em>Sunyi</em>、<em>Sajak</em>），查看中文释义与诗学赏析。</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom Dock: 3 Cameras + 2 Atmospheres -->
+    <nav class="bottom-dock" aria-label="镜头与氛围控制">
+      <div class="dock-group" role="group" aria-label="镜头视角">
+        <button class="dock-btn active" type="button" data-cam="panorama">装置全景</button>
+        <button class="dock-btn" type="button" data-cam="blade">刀锋特写</button>
+        <button class="dock-btn" type="button" data-cam="fissure">裂隙微光</button>
+      </div>
+
+      <div class="dock-group" role="group" aria-label="氛围切换">
+        <button id="btn-mode-cold" class="dock-btn mode-cold active" type="button" data-mode="cold">冷寂银锋</button>
+        <button id="btn-mode-warm" class="dock-btn mode-warm" type="button" data-mode="warm">余温绯雾</button>
+      </div>
+    </nav>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. GLOSSARY DATA & STUDY CARD INTERACTION
+    // =========================================================================
+    const GLOSSARY = {
+      'Sepisau': {
+        word: 'Sepisau',
+        tag: '一把刀 · 锐利与割裂',
+        desc: '由数词前缀 se-（一）与 pisau（刀）合成。在诗中，“一把刀”既是剖开虚空与麻木的锋利器具，也是一种度量痛苦与寂静的奇异量词——将无形的情绪压缩为金属般冷冽、精准的切割瞬间。'
+      },
+      'Luka': {
+        word: 'Luka',
+        tag: '伤口 · 存在的痛感',
+        desc: '意为“创口、伤痕”。苏塔尔吉并不把伤口渲染为悲情或血腥的控诉，而是视作人感知自我存在的裂隙：唯有当坚硬的外壳被斜斜劈开，内在隐秘的光与真实才会显露。'
+      },
+      'Puisi Mantra': {
+        word: 'Puisi Mantra',
+        tag: '咒语派 · 极简重复的节奏张力',
+        desc: '苏塔尔吉于 1973 年在《诗学宣言》中提出的革命性诗派。借鉴马来群岛古老巫咒的声韵结构，通过 se-pi-sau / lu-ka / se-pi 等音节的极简回环与突变，使语言摆脱平庸释义，化作具备物理震动感的纯粹声音仪式。'
+      },
+      'Sunyi': {
+        word: 'Sunyi',
+        tag: '寂静 · 裂隙中的回响',
+        desc: '与诗中高频词 sepi 同属“寂寥、幽寂”语义场。这里的寂静不是空洞的死寂，而是刀锋划过后空气震颤的余音——正如展厅石碑裂隙间缓缓升散的微尘，在无声处生出绵长的回响。'
+      },
+      'Sajak': {
+        word: 'Sajak',
+        tag: '诗篇 · 将痛感转化为审美形式',
+        desc: '意为“诗作、韵文”。全诗终句“直至刀锋没入歌唱（sampai pisaunya ke dalam nyanyi）”揭示了创作的终极转化：当锐痛被凝炼为克制的节律与雕塑般的形式，伤口便升华为不朽的诗篇。'
+      }
+    };
+
+    // =========================================================================
+    // 2. PROCEDURAL NOISE & CANVAS PBR TEXTURE GENERATORS
+    // =========================================================================
+    function hash2(x, y) {
+      const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return h - Math.floor(h);
+    }
+
+    function valueNoise(x, y) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy);
+      const b = hash2(ix + 1, iy);
+      const c = hash2(ix, iy + 1);
+      const d = hash2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    function fbm(x, y, octaves = 4) {
+      let v = 0;
+      let amp = 0.5;
+      let freq = 1;
+      for (let i = 0; i < octaves; i++) {
+        v += amp * valueNoise(x * freq, y * freq);
+        freq *= 2.02;
+        amp *= 0.5;
+      }
+      return v;
+    }
+
+    /**
+     * Procedural Honed Dark Basalt / Architectural Slate PBR Set
+     */
+    function createBasaltTextures(size = 512, lightTone = false) {
+      const diffCanvas = document.createElement('canvas');
+      const roughCanvas = document.createElement('canvas');
+      const bumpCanvas = document.createElement('canvas');
+      diffCanvas.width = roughCanvas.width = bumpCanvas.width = size;
+      diffCanvas.height = roughCanvas.height = bumpCanvas.height = size;
+
+      const dCtx = diffCanvas.getContext('2d');
+      const rCtx = roughCanvas.getContext('2d');
+      const bCtx = bumpCanvas.getContext('2d');
+
+      const dImg = dCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size;
+          const v = y / size;
+          const n1 = fbm(u * 6.5, v * 6.5, 5);
+          const n2 = fbm(u * 22 + 13.7, v * 18 + 5.1, 4);
+          const strata = Math.sin((v * 10 + n1 * 2.4) * Math.PI) * 0.5 + 0.5;
+          const fine = hash2(x * 0.73, y * 0.73);
+
+          const idx = (y * size + x) * 4;
+          const base = lightTone ? 74 : 46;
+          const val = base + n1 * 26 + strata * 12 + (n2 - 0.5) * 14 + (fine - 0.5) * 6;
+
+          dImg.data[idx] = Math.min(255, Math.max(22, val * 0.96));
+          dImg.data[idx + 1] = Math.min(255, Math.max(24, val * 1.0));
+          dImg.data[idx + 2] = Math.min(255, Math.max(28, val * 1.08));
+          dImg.data[idx + 3] = 255;
+
+          const rough = (lightTone ? 168 : 138) + (n2 - 0.5) * 52 - strata * 18 + (fine - 0.5) * 16;
+          const rClamped = Math.min(242, Math.max(70, rough));
+          rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rClamped;
+          rImg.data[idx + 3] = 255;
+
+          const bump = 128 + (n1 - 0.5) * 70 + (n2 - 0.5) * 56 + (fine - 0.5) * 20;
+          const bClamped = Math.min(255, Math.max(0, bump));
+          bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bClamped;
+          bImg.data[idx + 3] = 255;
+        }
+      }
+
+      dCtx.putImageData(dImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+
+      // Subtle architectural mineral hairline veins
+      dCtx.strokeStyle = lightTone ? 'rgba(182, 194, 208, 0.14)' : 'rgba(148, 162, 180, 0.11)';
+      dCtx.lineWidth = 1.1;
+      for (let i = 0; i < 8; i++) {
+        dCtx.beginPath();
+        let px = hash2(i, 1.3) * size;
+        let py = hash2(i, 4.7) * size;
+        dCtx.moveTo(px, py);
+        for (let s = 0; s < 14; s++) {
+          px += (hash2(i * 11 + s, 2.1) - 0.36) * 44;
+          py += (hash2(i * 11 + s, 7.9) - 0.5) * 32;
+          dCtx.lineTo(px, py);
+        }
+        dCtx.stroke();
+      }
+
+      const map = new THREE.CanvasTexture(diffCanvas);
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      [map, roughnessMap, bumpMap].forEach((t) => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 4;
+      });
+      return { map, roughnessMap, bumpMap };
+    }
+
+    /**
+     * Procedural Fractured Cleave Interior Texture (Dark crystalline rock with subtle crimson mineral trace)
+     */
+    function createFractureTextures(size = 512) {
+      const diffCanvas = document.createElement('canvas');
+      const emiCanvas = document.createElement('canvas');
+      const bumpCanvas = document.createElement('canvas');
+      diffCanvas.width = emiCanvas.width = bumpCanvas.width = size;
+      diffCanvas.height = emiCanvas.height = bumpCanvas.height = size;
+
+      const dCtx = diffCanvas.getContext('2d');
+      const eCtx = emiCanvas.getContext('2d');
+      const bCtx = bumpCanvas.getContext('2d');
+
+      const dImg = dCtx.createImageData(size, size);
+      const eImg = eCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size;
+          const v = y / size;
+          const ridge = Math.abs(fbm(u * 9, v * 14, 5) - 0.5) * 2.0;
+          const crystal = fbm(u * 26, v * 26, 3);
+          // Glow strongest near centerline of the cut face (depth axis)
+          const centerFocus = Math.exp(-Math.pow((u - 0.5) * 3.1, 2));
+          const vein = Math.pow(Math.max(0, 1.0 - ridge * 2.6), 2.4) * centerFocus;
+
+          const idx = (y * size + x) * 4;
+          const base = 36 + ridge * 38 + crystal * 18;
+          dImg.data[idx] = Math.min(255, base * 1.04 + vein * 95);
+          dImg.data[idx + 1] = Math.min(255, base * 0.96 + vein * 22);
+          dImg.data[idx + 2] = Math.min(255, base * 1.02 + vein * 20);
+          dImg.data[idx + 3] = 255;
+
+          // Subtle crimson-amber glow concentrated in deep core seam
+          const glow = Math.min(1, centerFocus * 0.42 + vein * 1.15);
+          eImg.data[idx] = Math.min(255, glow * 235);
+          eImg.data[idx + 1] = Math.min(255, glow * glow * 92);
+          eImg.data[idx + 2] = Math.min(255, glow * glow * 64);
+          eImg.data[idx + 3] = 255;
+
+          const bVal = Math.min(255, Math.max(0, 80 + ridge * 135 + (crystal - 0.5) * 50));
+          bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bVal;
+          bImg.data[idx + 3] = 255;
+        }
+      }
+
+      dCtx.putImageData(dImg, 0, 0);
+      eCtx.putImageData(eImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+
+      const map = new THREE.CanvasTexture(diffCanvas);
+      const emissiveMap = new THREE.CanvasTexture(emiCanvas);
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      [map, emissiveMap, bumpMap].forEach((t) => {
+        t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+        t.anisotropy = 4;
+      });
+      return { map, emissiveMap, bumpMap };
+    }
+
+    /**
+     * Procedural Brushed Satin Steel / Obsidian Pamor Damascus Texture for the Blade
+     */
+    function createBladeTextures(size = 512) {
+      const diffCanvas = document.createElement('canvas');
+      const roughCanvas = document.createElement('canvas');
+      const bumpCanvas = document.createElement('canvas');
+      diffCanvas.width = roughCanvas.width = bumpCanvas.width = size;
+      diffCanvas.height = roughCanvas.height = bumpCanvas.height = size;
+
+      const dCtx = diffCanvas.getContext('2d');
+      const rCtx = roughCanvas.getContext('2d');
+      const bCtx = bumpCanvas.getContext('2d');
+
+      const dImg = dCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size;
+          const v = y / size;
+          // Anisotropic fine lengthwise brushing
+          const brush = fbm(u * 68, v * 4.5, 3);
+          // Subtle Indonesian keris pamor layered Damascus ripple
+          const warp = fbm(u * 5.2, v * 11.5, 4);
+          const pamor = Math.sin((u * 14 + warp * 5.8) * Math.PI) * 0.5 + 0.5;
+          // Brighter honed bevel along blade edges (u near 0 or 1)
+          const edgeBevel = Math.pow(Math.abs(u - 0.5) * 2.0, 2.2);
+
+          const idx = (y * size + x) * 4;
+          const tone = 112 + pamor * 34 + (brush - 0.5) * 24 + edgeBevel * 78;
+          dImg.data[idx] = Math.min(255, tone * 0.94);
+          dImg.data[idx + 1] = Math.min(255, tone * 0.98);
+          dImg.data[idx + 2] = Math.min(255, tone * 1.06);
+          dImg.data[idx + 3] = 255;
+
+          // Honed edges are shinier (lower roughness); pamor folds vary subtly
+          const rough = 96 - edgeBevel * 48 + (1 - pamor) * 34 + (brush - 0.5) * 22;
+          const rVal = Math.min(185, Math.max(32, rough));
+          rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rVal;
+          rImg.data[idx + 3] = 255;
+
+          const bump = 128 + (pamor - 0.5) * 36 + (brush - 0.5) * 34;
+          const bVal = Math.min(255, Math.max(0, bump));
+          bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bVal;
+          bImg.data[idx + 3] = 255;
+        }
+      }
+
+      dCtx.putImageData(dImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+
+      const map = new THREE.CanvasTexture(diffCanvas);
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      [map, roughnessMap, bumpMap].forEach((t) => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 4;
+      });
+      return { map, roughnessMap, bumpMap };
+    }
+
+    /**
+     * Procedural Honed Mirror-Pool Black Stone Floor Texture
+     */
+    function createFloorTextures(size = 512) {
+      const diffCanvas = document.createElement('canvas');
+      const roughCanvas = document.createElement('canvas');
+      const bumpCanvas = document.createElement('canvas');
+      diffCanvas.width = roughCanvas.width = bumpCanvas.width = size;
+      diffCanvas.height = roughCanvas.height = bumpCanvas.height = size;
+
+      const dCtx = diffCanvas.getContext('2d');
+      const rCtx = roughCanvas.getContext('2d');
+      const bCtx = bumpCanvas.getContext('2d');
+
+      const dImg = dCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size;
+          const v = y / size;
+          const n1 = fbm(u * 8, v * 8, 4);
+          const n2 = fbm(u * 26 + 4.1, v * 26 + 9.2, 3);
+          const idx = (y * size + x) * 4;
+
+          const base = 30 + n1 * 18 + (n2 - 0.5) * 9;
+          dImg.data[idx] = Math.min(255, base * 0.94);
+          dImg.data[idx + 1] = Math.min(255, base * 1.0);
+          dImg.data[idx + 2] = Math.min(255, base * 1.12);
+          dImg.data[idx + 3] = 255;
+
+          // Subtle misted mirror stone roughness (low roughness with natural stone micro-variation)
+          const rVal = Math.min(138, Math.max(36, 62 + n1 * 34 + (n2 - 0.5) * 26));
+          rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rVal;
+          rImg.data[idx + 3] = 255;
+
+          const bVal = Math.min(255, Math.max(0, 128 + (n1 - 0.5) * 32 + (n2 - 0.5) * 24));
+          bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bVal;
+          bImg.data[idx + 3] = 255;
+        }
+      }
+
+      dCtx.putImageData(dImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+
+      // Subtle architectural tile seams on gallery floor
+      rCtx.strokeStyle = 'rgba(180, 180, 180, 0.25)';
+      rCtx.lineWidth = 1.5;
+      dCtx.strokeStyle = 'rgba(120, 134, 152, 0.14)';
+      dCtx.lineWidth = 1;
+      const step = size / 4;
+      for (let i = 1; i < 4; i++) {
+        const p = i * step;
+        [dCtx, rCtx].forEach((ctx) => {
+          ctx.beginPath();
+          ctx.moveTo(p, 0);
+          ctx.lineTo(p, size);
+          ctx.moveTo(0, p);
+          ctx.lineTo(size, p);
+          ctx.stroke();
+        });
+      }
+
+      const map = new THREE.CanvasTexture(diffCanvas);
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      [map, roughnessMap, bumpMap].forEach((t) => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(6, 6);
+        t.anisotropy = 4;
+      });
+      return { map, roughnessMap, bumpMap };
+    }
+
+    /**
+     * Procedural Museum Studio PMREM Environment Map (Prevents Dead-Black Metals & Glass)
+     */
+    function createGalleryEnvironment(renderer) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x1b212b);
+
+      // Overhead crisp cool gallery skylight strip
+      const topStrip = new THREE.Mesh(
+        new THREE.PlaneGeometry(14, 14),
+        new THREE.MeshBasicMaterial({ color: 0xeaf3ff, side: THREE.DoubleSide })
+      );
+      topStrip.position.set(0, 10, 0);
+      topStrip.rotation.x = Math.PI / 2;
+      envScene.add(topStrip);
+
+      // Left & Right cool architectural bounce panels
+      const leftPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(12, 8),
+        new THREE.MeshBasicMaterial({ color: 0x62778f, side: THREE.DoubleSide })
+      );
+      leftPanel.position.set(-11, 3.5, 2);
+      leftPanel.rotation.y = Math.PI / 2;
+      envScene.add(leftPanel);
+
+      const rightPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(10, 7),
+        new THREE.MeshBasicMaterial({ color: 0x4c5d70, side: THREE.DoubleSide })
+      );
+      rightPanel.position.set(11, 3.2, -2);
+      rightPanel.rotation.y = -Math.PI / 2;
+      envScene.add(rightPanel);
+
+      // Front subtle cool fill card so blade face catches refined gradient
+      const frontCard = new THREE.Mesh(
+        new THREE.PlaneGeometry(12, 6),
+        new THREE.MeshBasicMaterial({ color: 0x5c6f85, side: THREE.DoubleSide })
+      );
+      frontCard.position.set(0, 4.5, 11);
+      frontCard.rotation.y = Math.PI;
+      envScene.add(frontCard);
+
+      // Restrained low crimson accent strip behind for warm metallic edge glint
+      const crimsonAccent = new THREE.Mesh(
+        new THREE.PlaneGeometry(6, 2.4),
+        new THREE.MeshBasicMaterial({ color: 0x8a282c, side: THREE.DoubleSide })
+      );
+      crimsonAccent.position.set(0, 2.2, -10);
+      envScene.add(crimsonAccent);
+
+      const rt = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    // =========================================================================
+    // 3. CUSTOM SCULPTURAL GEOMETRIES
+    // =========================================================================
+
+    /**
+     * Build the Cleaved Monolith ("一刀裂隙") as two chamfered architectural basalt halves
+     * separated along an oblique diagonal slash, plus faceted fracture planes & glowing core.
+     */
+    function buildCleavedMonolith(basaltTex, fractureTex) {
+      const group = new THREE.Group();
+
+      const W = 1.18;     // half-width (total ~2.36m)
+      const H = 2.65;     // half-height (total ~5.30m)
+      const D = 0.72;     // thickness
+      const cutLeftY = -0.78;
+      const cutRightY = 0.88;
+      const halfGap = 0.135;
+
+      // Normal vector of diagonal cut line (from (-W, cutLeftY) to (W, cutRightY))
+      const cutVec = new THREE.Vector2(2 * W, cutRightY - cutLeftY).normalize();
+      const cutNormal = new THREE.Vector2(-cutVec.y, cutVec.x).normalize(); // points upper-left
+      const cutAngle = Math.atan2(cutRightY - cutLeftY, 2 * W);
+      const cutLength = Math.hypot(2 * W, cutRightY - cutLeftY);
+
+      const stoneMat = new THREE.MeshStandardMaterial({
+        map: basaltTex.map,
+        roughnessMap: basaltTex.roughnessMap,
+        bumpMap: basaltTex.bumpMap,
+        bumpScale: 0.018,
+        color: new THREE.Color(0x9aa4b0),
+        roughness: 0.68,
+        metalness: 0.16,
+        envMapIntensity: 1.15
+      });
+
+      const fractureMat = new THREE.MeshStandardMaterial({
+        map: fractureTex.map,
+        emissiveMap: fractureTex.emissiveMap,
+        bumpMap: fractureTex.bumpMap,
+        bumpScale: 0.036,
+        color: new THREE.Color(0x8a8c94),
+        emissive: new THREE.Color(0xd83232),
+        emissiveIntensity: 0.95,
+        roughness: 0.54,
+        metalness: 0.22,
+        envMapIntensity: 1.0
+      });
+
+      const extrudeSettings = {
+        depth: D,
+        bevelEnabled: true,
+        bevelSegments: 4,
+        steps: 1,
+        bevelSize: 0.042,
+        bevelThickness: 0.042
+      };
+
+      // --- UPPER HALF (slightly taller silhouette, architectural bevel) ---
+      const upperShape = new THREE.Shape();
+      upperShape.moveTo(-W, cutLeftY);
+      upperShape.lineTo(W, cutRightY);
+      upperShape.lineTo(W * 0.96, H);
+      upperShape.lineTo(-W * 0.98, H - 0.14);
+      upperShape.closePath();
+
+      const upperGeo = new THREE.ExtrudeGeometry(upperShape, extrudeSettings);
+      upperGeo.translate(0, 0, -D / 2);
+      // Normalize UVs smoothly so procedural stone maps evenly
+      normalizeBoxUVs(upperGeo, 0.34);
+
+      const upperGroup = new THREE.Group();
+      const upperMesh = new THREE.Mesh(upperGeo, stoneMat);
+      upperMesh.castShadow = true;
+      upperMesh.receiveShadow = true;
+      upperGroup.add(upperMesh);
+
+      // Inner cleaved crystalline facet attached cleanly to upper half (offset slightly outside cut face to avoid Z-fighting)
+      const facetGeo = createFracturedCleavePlane(cutLength * 0.95, D * 0.90, 28, 8, 1.0);
+      const upperFacet = new THREE.Mesh(facetGeo, fractureMat);
+      upperFacet.position.set(0, (cutLeftY + cutRightY) * 0.5, 0);
+      upperFacet.rotation.z = cutAngle;
+      // Face downward into the gap (offset -0.046 along cutNormal so clear of bevel)
+      upperFacet.position.x -= cutNormal.x * 0.048;
+      upperFacet.position.y -= cutNormal.y * 0.048;
+      upperFacet.rotation.x = Math.PI / 2;
+      upperGroup.add(upperFacet);
+
+      // --- LOWER HALF ---
+      const lowerShape = new THREE.Shape();
+      lowerShape.moveTo(-W, -H + 0.06);
+      lowerShape.lineTo(W, -H);
+      lowerShape.lineTo(W, cutRightY);
+      lowerShape.lineTo(-W, cutLeftY);
+      lowerShape.closePath();
+
+      const lowerGeo = new THREE.ExtrudeGeometry(lowerShape, extrudeSettings);
+      lowerGeo.translate(0, 0, -D / 2);
+      normalizeBoxUVs(lowerGeo, 0.34);
+
+      const lowerGroup = new THREE.Group();
+      const lowerMesh = new THREE.Mesh(lowerGeo, stoneMat);
+      lowerMesh.castShadow = true;
+      lowerMesh.receiveShadow = true;
+      lowerGroup.add(lowerMesh);
+
+      const lowerFacetGeo = createFracturedCleavePlane(cutLength * 0.95, D * 0.90, 28, 8, -1.0);
+      const lowerFacet = new THREE.Mesh(lowerFacetGeo, fractureMat);
+      lowerFacet.position.set(0, (cutLeftY + cutRightY) * 0.5, 0);
+      lowerFacet.rotation.z = cutAngle;
+      lowerFacet.position.x += cutNormal.x * 0.048;
+      lowerFacet.position.y += cutNormal.y * 0.048;
+      lowerFacet.rotation.x = -Math.PI / 2;
+      lowerGroup.add(lowerFacet);
+
+      // Subtle architectural smoked-glass veil plates flanking the monolith (clean offset, zero Z-fighting)
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(0x9fb2c6),
+        roughness: 0.16,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.24,
+        reflectivity: 0.9,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.12,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+
+      const glassPlaneUpper = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.1, 0.024), glassMat);
+      glassPlaneUpper.position.set(-0.22, 1.32, -0.54);
+      glassPlaneUpper.rotation.y = 0.05;
+      upperGroup.add(glassPlaneUpper);
+
+      const glassPlaneLower = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.85, 0.024), glassMat);
+      glassPlaneLower.position.set(0.24, -1.22, -0.54);
+      glassPlaneLower.rotation.y = -0.05;
+      lowerGroup.add(glassPlaneLower);
+
+      // Initial separation along diagonal normal
+      const baseUpperOffset = new THREE.Vector3(cutNormal.x * halfGap, cutNormal.y * halfGap, 0);
+      const baseLowerOffset = new THREE.Vector3(-cutNormal.x * halfGap, -cutNormal.y * halfGap, 0);
+      upperGroup.position.copy(baseUpperOffset);
+      lowerGroup.position.copy(baseLowerOffset);
+
+      group.add(upperGroup);
+      group.add(lowerGroup);
+
+      // --- INNER FISSURE CORE LIGHT FILAMENT & VOLUMETRIC VEIL ---
+      const fissureGroup = new THREE.Group();
+      fissureGroup.position.set(0, (cutLeftY + cutRightY) * 0.5, 0);
+      fissureGroup.rotation.z = cutAngle;
+
+      // Delicate luminous hairline filament inside the chasm (triggers subtle bloom > 0.86)
+      const filamentMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(1.45, 0.28, 0.26), // HDR subtle crimson-vermilion
+        transparent: true,
+        opacity: 0.88,
+        toneMapped: false
+      });
+      const filamentMesh = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.014, cutLength * 0.82, 6, 12),
+        filamentMat
+      );
+      filamentMesh.rotation.z = Math.PI / 2;
+      filamentMesh.position.z = -0.04;
+      fissureGroup.add(filamentMesh);
+
+      // Soft volumetric glow sheet emanating out of the diagonal rift (custom shader, no hard edges)
+      const glowSheetMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uColorCore: { value: new THREE.Color(0xd93a38) },
+          uColorOuter: { value: new THREE.Color(0xe67a4e) },
+          uIntensity: { value: 0.62 },
+          uTime: { value: 0 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColorCore;
+          uniform vec3 uColorOuter;
+          uniform float uIntensity;
+          uniform float uTime;
+          varying vec2 vUv;
+          void main() {
+            float dx = (vUv.x - 0.5) * 2.0;
+            float dy = (vUv.y - 0.5) * 2.0;
+            float along = smoothstep(1.0, 0.14, abs(dx));
+            float across = exp(-dy * dy * 11.5);
+            float halo = exp(-dy * dy * 3.2) * 0.36;
+            float pulse = 0.90 + 0.10 * sin(uTime * 1.15 + dx * 2.4);
+            float alpha = (across + halo) * along * uIntensity * pulse;
+            vec3 col = mix(uColorOuter, uColorCore, clamp(across * 1.2, 0.0, 1.0));
+            gl_FragColor = vec4(col * alpha, alpha);
+          }
+        `
+      });
+
+      const glowFront = new THREE.Mesh(new THREE.PlaneGeometry(cutLength * 1.12, 0.72), glowSheetMat);
+      glowFront.position.z = 0.24;
+      fissureGroup.add(glowFront);
+
+      const glowMid = new THREE.Mesh(new THREE.PlaneGeometry(cutLength * 1.08, 0.62), glowSheetMat);
+      glowMid.position.z = 0.0;
+      fissureGroup.add(glowMid);
+
+      const glowBack = new THREE.Mesh(new THREE.PlaneGeometry(cutLength * 1.12, 0.72), glowSheetMat);
+      glowBack.position.z = -0.26;
+      fissureGroup.add(glowBack);
+
+      group.add(fissureGroup);
+
+      return {
+        group,
+        upperGroup,
+        lowerGroup,
+        baseUpperOffset,
+        baseLowerOffset,
+        cutNormal,
+        cutAngle,
+        fractureMat,
+        filamentMat,
+        glowSheetMat
+      };
+    }
+
+    function normalizeBoxUVs(geometry, scale = 0.35) {
+      const pos = geometry.attributes.position;
+      const norm = geometry.attributes.normal;
+      const uv = geometry.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        const nx = Math.abs(norm.getX(i));
+        const ny = Math.abs(norm.getY(i));
+        const nz = Math.abs(norm.getZ(i));
+        if (nz >= nx && nz >= ny) {
+          uv.setXY(i, x * scale + 0.5, y * scale + 0.5);
+        } else if (nx >= ny && nx >= nz) {
+          uv.setXY(i, z * scale + 0.5, y * scale + 0.5);
+        } else {
+          uv.setXY(i, x * scale + 0.5, z * scale + 0.5);
+        }
+      }
+      uv.needsUpdate = true;
+    }
+
+    function createFracturedCleavePlane(length, depth, segX, segZ, seedSign) {
+      const geo = new THREE.PlaneGeometry(length, depth, segX, segZ);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const edgeFadeX = Math.sin(((x / length) + 0.5) * Math.PI);
+        const edgeFadeY = Math.sin(((y / depth) + 0.5) * Math.PI);
+        const h = (fbm(x * 2.8 + seedSign * 3.1, y * 4.5 + 1.9, 4) - 0.5) * 0.095;
+        pos.setZ(i, h * edgeFadeX * edgeFadeY);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    /**
+     * Build the Suspended Sculptural Blade ("Sepisau")
+     * Minimalist modernist dagger inspired by Indonesian keris silhouette:
+     * crisp diamond cross-section, gentle single-wave asymmetry, brushed steel/obsidian finish.
+     */
+    function buildSculpturalBlade(bladeTex) {
+      const bladeGroup = new THREE.Group();
+
+      const segments = 56;
+      const bladeLength = 2.45;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      // Cross-section ring: 4 vertices around diamond profile (right edge, front spine, left edge, back spine)
+      // Duplicate seam vertex (5 per ring) for clean UVs
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments; // 0 = base near guard, 1 = needle tip
+        const y = t * bladeLength;
+
+        // Taper profile: architectural keris-inspired swell near base, graceful slender taper to tip
+        const baseFlare = Math.exp(-t * 9.5) * 0.048;
+        const bodyWidth = Math.pow(1 - t, 0.72) * 0.145 + baseFlare * (1 - t);
+        const halfW = Math.max(0.0018, bodyWidth);
+        const halfThick = Math.max(0.0014, Math.pow(1 - t, 0.78) * 0.036);
+
+        // Ultra-subtle sculptural single-wave (luk) whisper for organic tension
+        const waveX = Math.sin(t * Math.PI * 1.85) * 0.042 * Math.sin(t * Math.PI);
+
+        // 5-vertex ring for clean diamond bevel normals & UVs
+        const ring = [
+          [waveX + halfW, y, 0, 1.0, t],          // right cutting edge
+          [waveX, y, halfThick, 0.5, t],          // front central spine
+          [waveX - halfW, y, 0, 0.0, t],          // left cutting edge
+          [waveX, y, -halfThick, 0.5, t],         // back central spine
+          [waveX + halfW, y, 0, 1.0, t]           // wrap right edge
+        ];
+
+        for (let k = 0; k < ring.length; k++) {
+          positions.push(ring[k][0], ring[k][1], ring[k][2]);
+          uvs.push(ring[k][3], ring[k][4]);
+        }
+      }
+
+      const ringStride = 5;
+      for (let i = 0; i < segments; i++) {
+        for (let k = 0; k < 4; k++) {
+          const a = i * ringStride + k;
+          const b = i * ringStride + k + 1;
+          const c = (i + 1) * ringStride + k + 1;
+          const d = (i + 1) * ringStride + k;
+          indices.push(a, d, b);
+          indices.push(b, d, c);
+        }
+      }
+
+      const bladeGeo = new THREE.BufferGeometry();
+      bladeGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      bladeGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      bladeGeo.setIndex(indices);
+      // Convert to non-indexed for razor-crisp architectural facet normals along spine & edges
+      const sharpBladeGeo = bladeGeo.toNonIndexed();
+      sharpBladeGeo.computeVertexNormals();
+      bladeGeo.dispose();
+
+      const bladeMat = new THREE.MeshStandardMaterial({
+        map: bladeTex.map,
+        roughnessMap: bladeTex.roughnessMap,
+        bumpMap: bladeTex.bumpMap,
+        bumpScale: 0.008,
+        color: new THREE.Color(0xc2ccd8),
+        metalness: 0.90,
+        roughness: 0.30,
+        envMapIntensity: 1.55
+      });
+
+      const bladeMesh = new THREE.Mesh(sharpBladeGeo, bladeMat);
+      bladeMesh.castShadow = true;
+      bladeMesh.receiveShadow = true;
+      bladeGroup.add(bladeMesh);
+
+      // Minimalist Sculptural Guard / Mendak Collar (dark brushed gunmetal + hairline crimson-gold inlay)
+      const collarMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0x5b6472),
+        metalness: 0.86,
+        roughness: 0.36,
+        envMapIntensity: 1.35
+      });
+
+      const guardMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.088, 0.09, 8), collarMat);
+      guardMesh.scale.set(1.35, 1.0, 0.46);
+      guardMesh.position.y = -0.04;
+      guardMesh.castShadow = true;
+      bladeGroup.add(guardMesh);
+
+      // Fine hairline crimson-gold ring inlay (minimalist accent)
+      const inlayMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0xdf584c),
+        emissive: new THREE.Color(0xd63c34),
+        emissiveIntensity: 1.35,
+        metalness: 0.7,
+        roughness: 0.25
+      });
+      const inlayRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.006, 10, 32), inlayMat);
+      inlayRing.rotation.x = Math.PI / 2;
+      inlayRing.scale.set(1.22, 0.65, 1.0);
+      inlayRing.position.y = -0.095;
+      bladeGroup.add(inlayRing);
+
+      // Sculptural Minimalist Obsidian-Slate Hilt (tapered faceted cylinder)
+      const hiltMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0x3a404c),
+        metalness: 0.48,
+        roughness: 0.52,
+        envMapIntensity: 1.1
+      });
+      const hiltMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.042, 0.58, 8), hiltMat);
+      hiltMesh.scale.set(1.18, 1.0, 0.72);
+      hiltMesh.position.y = -0.39;
+      hiltMesh.castShadow = true;
+      bladeGroup.add(hiltMesh);
+
+      // Pommel architectural cap
+      const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), collarMat);
+      pommel.scale.set(1.1, 0.72, 0.75);
+      pommel.position.y = -0.70;
+      bladeGroup.add(pommel);
+
+      // Center pivot around blade's visual center of mass
+      const wrapper = new THREE.Group();
+      bladeGroup.position.y = -0.88;
+      wrapper.add(bladeGroup);
+
+      return { wrapper, bladeMesh, bladeMat, inlayMat };
+    }
+
+    /**
+     * Build Floating Weightless Shards around the fissure
+     */
+    function buildFloatingShards(basaltTex) {
+      const shardGroup = new THREE.Group();
+      const shards = [];
+
+      const stoneShardMat = new THREE.MeshStandardMaterial({
+        map: basaltTex.map,
+        roughnessMap: basaltTex.roughnessMap,
+        color: new THREE.Color(0x8892a0),
+        roughness: 0.62,
+        metalness: 0.22,
+        envMapIntensity: 1.2
+      });
+
+      const glassShardMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(0xaabed4),
+        roughness: 0.14,
+        metalness: 0.12,
+        transparent: true,
+        opacity: 0.44,
+        clearcoat: 1.0,
+        depthWrite: false
+      });
+
+      const configs = [
+        { pos: [-1.42, 2.38, 0.36], scale: [0.22, 0.08, 0.14], rot: [0.4, 0.3, 0.55], speed: 0.55, amp: 0.09, glass: false },
+        { pos: [1.38, 3.92, 0.28], scale: [0.20, 0.07, 0.16], rot: [-0.3, 0.6, 0.42], speed: 0.48, amp: 0.10, glass: false },
+        { pos: [-0.92, 2.74, 0.82], scale: [0.14, 0.04, 0.11], rot: [0.6, -0.4, 0.7], speed: 0.68, amp: 0.08, glass: true },
+        { pos: [0.96, 3.68, 0.74], scale: [0.16, 0.035, 0.12], rot: [-0.5, 0.2, -0.4], speed: 0.62, amp: 0.07, glass: true },
+        { pos: [1.56, 3.35, -0.32], scale: [0.25, 0.06, 0.15], rot: [0.2, 0.8, 0.35], speed: 0.44, amp: 0.11, glass: false },
+        { pos: [-1.52, 2.86, -0.38], scale: [0.18, 0.06, 0.13], rot: [0.7, -0.5, 0.25], speed: 0.52, amp: 0.09, glass: false },
+        { pos: [0.44, 3.45, 0.64], scale: [0.11, 0.03, 0.08], rot: [0.3, 0.9, 0.62], speed: 0.76, amp: 0.06, glass: false },
+        { pos: [-0.54, 2.94, -0.56], scale: [0.17, 0.045, 0.12], rot: [-0.4, -0.7, 0.48], speed: 0.58, amp: 0.08, glass: true }
+      ];
+
+      configs.forEach((cfg, idx) => {
+        const geo = new THREE.DodecahedronGeometry(0.65, 0);
+        // Sculpt thin angular stone sliver
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i);
+          const vy = pos.getY(i);
+          const vz = pos.getZ(i);
+          const jitter = 0.82 + hash2(i + idx * 17, idx * 3.1) * 0.36;
+          pos.setXYZ(i, vx * jitter, vy * jitter, vz * jitter);
+        }
+        geo.computeVertexNormals();
+
+        const mesh = new THREE.Mesh(geo, cfg.glass ? glassShardMat : stoneShardMat);
+        mesh.position.set(...cfg.pos);
+        mesh.scale.set(...cfg.scale);
+        mesh.rotation.set(...cfg.rot);
+        mesh.castShadow = !cfg.glass;
+        shardGroup.add(mesh);
+
+        shards.push({
+          mesh,
+          basePos: new THREE.Vector3(...cfg.pos),
+          baseRot: new THREE.Euler(...cfg.rot),
+          phase: idx * 1.17,
+          speed: cfg.speed,
+          amp: cfg.amp
+        });
+      });
+
+      return { shardGroup, shards };
+    }
+
+    /**
+     * Build Restrained Rising Crimson & Silver Dust Motes
+     */
+    function buildDustMotes(count = 190) {
+      const positions = new Float32Array(count * 3);
+      const phases = new Float32Array(count);
+      const sizes = new Float32Array(count);
+      const kinds = new Float32Array(count); // 0 = cool silver, 1 = restrained crimson-amber
+
+      for (let i = 0; i < count; i++) {
+        const isCrimson = i < count * 0.42 ? 1.0 : 0.0;
+        kinds[i] = isCrimson;
+
+        if (isCrimson > 0.5) {
+          // Born near diagonal fissure and drifting gently upward
+          const s = (Math.random() - 0.5) * 2.6;
+          const cutY = 3.35 + s * 0.65;
+          positions[i * 3] = s + (Math.random() - 0.5) * 0.65;
+          positions[i * 3 + 1] = cutY + (Math.random() - 0.2) * 2.2;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 1.5;
+          sizes[i] = 10 + Math.random() * 14;
+        } else {
+          // Silver gallery dust floating within the overhead light shaft
+          const r = Math.sqrt(Math.random()) * 4.4;
+          const a = Math.random() * Math.PI * 2;
+          positions[i * 3] = Math.cos(a) * r;
+          positions[i * 3 + 1] = 0.35 + Math.random() * 7.8;
+          positions[i * 3 + 2] = Math.sin(a) * r;
+          sizes[i] = 7 + Math.random() * 11;
+        }
+        phases[i] = Math.random() * Math.PI * 2;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+      geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+      geo.setAttribute('aKind', new THREE.BufferAttribute(kinds, 1));
+
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+          uSilverColor: { value: new THREE.Color(0xd4e2f2) },
+          uCrimsonColor: { value: new THREE.Color(0xe6584c) },
+          uWarmBoost: { value: 0.0 }
+        },
+        vertexShader: `
+          attribute float aPhase;
+          attribute float aSize;
+          attribute float aKind;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          varying float vKind;
+          varying float vAlpha;
+
+          void main() {
+            vKind = aKind;
+            vec3 p = position;
+            float speed = mix(0.11, 0.18, aKind);
+            float cycle = fract((p.y + uTime * speed + aPhase * 0.15) / 8.2);
+            p.y = 0.25 + cycle * 8.0;
+            p.x += sin(uTime * 0.35 + aPhase) * 0.16;
+            p.z += cos(uTime * 0.28 + aPhase * 1.3) * 0.16;
+
+            float fade = smoothstep(0.0, 0.16, cycle) * smoothstep(1.0, 0.72, cycle);
+            float twinkle = 0.68 + 0.32 * sin(uTime * 1.4 + aPhase * 3.0);
+            vAlpha = fade * twinkle * mix(0.46, 0.76, aKind);
+
+            vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+            gl_PointSize = aSize * uPixelRatio * (5.2 / max(1.0, -mvPosition.z));
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uSilverColor;
+          uniform vec3 uCrimsonColor;
+          uniform float uWarmBoost;
+          varying float vKind;
+          varying float vAlpha;
+
+          void main() {
+            float d = length(gl_PointCoord - vec2(0.5));
+            if (d > 0.5) discard;
+            float soft = pow(1.0 - d * 2.0, 2.2);
+            vec3 col = mix(uSilverColor, uCrimsonColor, vKind);
+            float boost = mix(1.0, 1.28, uWarmBoost * vKind);
+            gl_FragColor = vec4(col * boost, soft * vAlpha);
+          }
+        `
+      });
+
+      const points = new THREE.Points(geo, mat);
+      return { points, mat };
+    }
+
+    /**
+     * Overhead Volumetric Silver Spotlight Shaft (Custom Fresnel + Soft Edge Attenuation Shader)
+     */
+    function buildVolumetricLightShaft() {
+      const geo = new THREE.CylinderGeometry(1.15, 4.15, 11.8, 48, 1, true);
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uColor: { value: new THREE.Color(0xcde0f5) },
+          uOpacity: { value: 0.11 },
+          uTime: { value: 0 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            vUv = uv;
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mv.xyz;
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uOpacity;
+          uniform float uTime;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            vec3 viewDir = normalize(vViewPos);
+            float ndotv = abs(dot(normalize(vNormal), viewDir));
+            float edgeSoft = pow(ndotv, 1.85);
+            float verticalFade = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.42, vUv.y);
+            float shimmer = 0.92 + 0.08 * sin(vUv.x * 18.84 + uTime * 0.4) * sin(vUv.y * 6.0 - uTime * 0.25);
+            float alpha = edgeSoft * verticalFade * uOpacity * shimmer;
+            gl_FragColor = vec4(uColor, alpha);
+          }
+        `
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(0.15, 5.92, 0.35);
+      mesh.rotation.z = -0.04;
+      return { mesh, mat };
+    }
+
+    // =========================================================================
+    // 4. WEB AUDIO SYNTHESIS — SPATIAL METALLIC RESONANCE & DISTANT CHIME
+    // =========================================================================
+    class AmbientResonanceAudio {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.enabled = false;
+        this.chimeTimer = null;
+        this.warmMode = false;
+        this.droneOscs = [];
+        this.filter = null;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0001;
+        this.masterGain.connect(this.ctx.destination);
+
+        // Procedural Dark-Gallery Convolver Reverb (3.8s silver tail)
+        const convolver = this.ctx.createConvolver();
+        const sr = this.ctx.sampleRate;
+        const len = Math.floor(sr * 3.8);
+        const impulse = this.ctx.createBuffer(2, len, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            const decay = Math.pow(1 - i / len, 2.6);
+            data[i] = (Math.random() * 2 - 1) * decay * 0.45;
+          }
+        }
+        convolver.buffer = impulse;
+        this.reverbInput = this.ctx.createGain();
+        this.reverbInput.gain.value = 0.55;
+        this.reverbInput.connect(convolver);
+        convolver.connect(this.masterGain);
+
+        // Dry path
+        this.dryBus = this.ctx.createGain();
+        this.dryBus.gain.value = 0.6;
+        this.dryBus.connect(this.masterGain);
+
+        // Low spatial metallic drone (55 Hz A1 + 82.4 Hz E2 + 110.3 Hz detuned A2 + 219.4 Hz glass overtone)
+        this.filter = this.ctx.createBiquadFilter();
+        this.filter.type = 'lowpass';
+        this.filter.frequency.value = 340;
+        this.filter.Q.value = 1.6;
+        this.filter.connect(this.dryBus);
+        this.filter.connect(this.reverbInput);
+
+        const droneSpec = [
+          { freq: 55.0, type: 'sine', gain: 0.16 },
+          { freq: 82.41, type: 'triangle', gain: 0.055 },
+          { freq: 110.35, type: 'sine', gain: 0.065 },
+          { freq: 164.6, type: 'sine', gain: 0.028 }
+        ];
+
+        droneSpec.forEach((spec, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = spec.type;
+          osc.frequency.value = spec.freq;
+          g.gain.value = spec.gain;
+
+          // Slow breathing LFO modulating subtle amplitude shimmer
+          const lfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          lfo.frequency.value = 0.07 + idx * 0.031;
+          lfoGain.gain.value = spec.gain * 0.28;
+          lfo.connect(lfoGain);
+          lfoGain.connect(g.gain);
+
+          osc.connect(g);
+          g.connect(this.filter);
+          osc.start();
+          lfo.start();
+          this.droneOscs.push({ osc, g });
+        });
+      }
+
+      triggerDistantChime() {
+        if (!this.ctx || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        // Restrained crystalline metallic blade harmonic partials
+        const baseChoices = this.warmMode ? [440, 523.25, 659.25] : [493.88, 587.33, 739.99];
+        const root = baseChoices[Math.floor(Math.random() * baseChoices.length)];
+        const partials = [
+          { ratio: 1.0, amp: 0.045, dur: 4.8 },
+          { ratio: 2.004, amp: 0.022, dur: 3.6 },
+          { ratio: 3.17, amp: 0.011, dur: 2.4 }
+        ];
+
+        partials.forEach((p) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(root * p.ratio, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(p.amp, now + 0.035);
+          g.gain.exponentialRampToValueAtTime(0.00008, now + p.dur);
+
+          osc.connect(g);
+          g.connect(this.reverbInput);
+          g.connect(this.dryBus);
+          osc.start(now);
+          osc.stop(now + p.dur + 0.1);
+        });
+      }
+
+      scheduleChime() {
+        clearTimeout(this.chimeTimer);
+        if (!this.enabled) return;
+        const delay = 6500 + Math.random() * 6500;
+        this.chimeTimer = setTimeout(() => {
+          this.triggerDistantChime();
+          this.scheduleChime();
+        }, delay);
+      }
+
+      setWarmMode(isWarm) {
+        this.warmMode = isWarm;
+        if (this.ctx && this.filter) {
+          const now = this.ctx.currentTime;
+          this.filter.frequency.setTargetAtTime(isWarm ? 430 : 320, now, 0.6);
+        }
+      }
+
+      toggle() {
+        this.init();
+        if (!this.ctx) return false;
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.enabled = !this.enabled;
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(this.enabled ? 0.82 : 0.0001, now, 0.45);
+        if (this.enabled) {
+          setTimeout(() => this.triggerDistantChime(), 550);
+          this.scheduleChime();
+        } else {
+          clearTimeout(this.chimeTimer);
+        }
+        return this.enabled;
+      }
+    }
+
+    // =========================================================================
+    // 5. THREE.JS SCENE, LIGHTING, POST-PROCESSING & ROBUST RESIZE
+    // =========================================================================
+    try {
+      const container = document.getElementById('canvas-container');
+      const canvas = document.getElementById('scene-canvas');
+
+      const getViewportSize = () => ({
+        w: Math.max(1, container.clientWidth || window.innerWidth),
+        h: Math.max(1, container.clientHeight || window.innerHeight),
+        dpr: Math.min(window.devicePixelRatio || 1, 2)
+      });
+
+      const initialSize = getViewportSize();
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+        alpha: false
+      });
+      renderer.setPixelRatio(initialSize.dpr);
+      renderer.setSize(initialSize.w, initialSize.h, true);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x13171e);
+      scene.fog = new THREE.FogExp2(0x13171e, 0.044);
+
+      // Procedural gallery studio environment for luminous metallic & stone reflections
+      scene.environment = createGalleryEnvironment(renderer);
+
+      const camera = new THREE.PerspectiveCamera(42, initialSize.w / initialSize.h, 0.1, 110);
+      camera.position.set(0.25, 3.45, 9.6);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.055;
+      controls.target.set(0, 3.15, 0.15);
+      controls.minDistance = 2.35;
+      controls.maxDistance = 17.5;
+      controls.minPolarAngle = 0.18;
+      controls.maxPolarAngle = Math.PI * 0.486; // never clip below mirror floor
+      controls.enablePan = false;
+      controls.update();
+
+      // --- POST-PROCESSING (EffectComposer + UnrealBloomPass + OutputPass) ---
+      const composer = new EffectComposer(renderer);
+      const renderPass = new RenderPass(scene, camera);
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(initialSize.w, initialSize.h),
+        0.22, // restrained strength
+        0.44, // soft radius
+        0.86  // high threshold: only fissure core & crisp blade speculars bloom gently
+      );
+      const outputPass = new OutputPass();
+      composer.addPass(renderPass);
+      composer.addPass(bloomPass);
+      composer.addPass(outputPass);
+      composer.setPixelRatio(initialSize.dpr);
+      composer.setSize(initialSize.w, initialSize.h);
+
+      // --- PROCEDURAL PBR TEXTURES ---
+      const basaltTex = createBasaltTextures(512, false);
+      const fractureTex = createFractureTextures(512);
+      const bladeTex = createBladeTextures(512);
+      const floorTex = createFloorTextures(512);
+
+      // --- GALLERY MIRROR-STONE FLOOR & ARCHITECTURAL PLINTH RING ---
+      const floorGeo = new THREE.CircleGeometry(46, 72);
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: floorTex.map,
+        roughnessMap: floorTex.roughnessMap,
+        bumpMap: floorTex.bumpMap,
+        bumpScale: 0.008,
+        color: new THREE.Color(0x8894a4),
+        roughness: 0.24,
+        metalness: 0.26,
+        envMapIntensity: 1.38
+      });
+      const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.y = 0;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      // Subtle beveled dark-basalt circular plinth frame beneath the floating monolith
+      const plinthOuterMat = new THREE.MeshStandardMaterial({
+        map: basaltTex.map,
+        roughnessMap: basaltTex.roughnessMap,
+        color: new THREE.Color(0x747e8c),
+        roughness: 0.52,
+        metalness: 0.22,
+        envMapIntensity: 1.15
+      });
+      const plinthRing = new THREE.Mesh(new THREE.RingGeometry(2.75, 3.12, 64), plinthOuterMat);
+      plinthRing.rotation.x = -Math.PI / 2;
+      plinthRing.position.y = 0.012; // clean vertical separation, zero Z-fighting
+      plinthRing.receiveShadow = true;
+      scene.add(plinthRing);
+
+      // Hairline metallic gallery border ring around central pool
+      const trimRingMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0x8a97a8),
+        metalness: 0.85,
+        roughness: 0.32,
+        envMapIntensity: 1.4
+      });
+      const trimRing = new THREE.Mesh(new THREE.TorusGeometry(2.76, 0.012, 10, 80), trimRingMat);
+      trimRing.rotation.x = Math.PI / 2;
+      trimRing.position.y = 0.018;
+      scene.add(trimRing);
+
+      // Soft reflected crimson floor sheen directly under the cleft (subtle gallery reflection bounce)
+      const floorGlowMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uCrimson: { value: new THREE.Color(0xc83534) },
+          uSilver: { value: new THREE.Color(0x9ab8d6) },
+          uCrimsonStrength: { value: 0.22 },
+          uSilverStrength: { value: 0.14 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uCrimson;
+          uniform vec3 uSilver;
+          uniform float uCrimsonStrength;
+          uniform float uSilverStrength;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = (vUv - 0.5) * 2.0;
+            float r = length(p);
+            float silverPool = exp(-r * r * 3.2) * uSilverStrength;
+            // Oblique faint crimson bounce matching the diagonal rift above
+            float diag = exp(-pow(p.x * 1.4 - p.y * 0.65, 2.0) * 6.0) * exp(-r * r * 5.2) * uCrimsonStrength;
+            vec3 col = uSilver * silverPool + uCrimson * diag;
+            float a = clamp(silverPool + diag, 0.0, 0.55);
+            gl_FragColor = vec4(col, a);
+          }
+        `
+      });
+      const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), floorGlowMat);
+      floorGlow.rotation.x = -Math.PI / 2;
+      floorGlow.position.y = 0.022;
+      scene.add(floorGlow);
+
+      // --- CORE SCULPTURE: CLEAVED MONOLITH ("一刀裂隙") ---
+      const monolith = buildCleavedMonolith(basaltTex, fractureTex);
+      monolith.group.position.set(0, 3.28, -0.35);
+      scene.add(monolith.group);
+
+      // --- SUSPENDED SCULPTURAL BLADE ("Sepisau") ---
+      const blade = buildSculpturalBlade(bladeTex);
+      blade.wrapper.position.set(0.18, 3.24, 1.38);
+      blade.wrapper.rotation.set(0.16, -0.26, -0.58); // poised diagonally in tension with the monolith cleft
+      scene.add(blade.wrapper);
+
+      // --- WEIGHTLESS SHARDS & RISING LIGHT DUST ---
+      const shardsObj = buildFloatingShards(basaltTex);
+      scene.add(shardsObj.shardGroup);
+
+      const dustObj = buildDustMotes(195);
+      scene.add(dustObj.points);
+
+      // --- OVERHEAD VOLUMETRIC SILVER LIGHT SHAFT ---
+      const lightShaft = buildVolumetricLightShaft();
+      scene.add(lightShaft.mesh);
+
+      // --- ANTI-DEAD-BLACK MUSEUM LIGHTING RIG ---
+      // 1. Elevated cool slate-blue ambient hemisphere bounce
+      const hemiLight = new THREE.HemisphereLight(0x9cb4ce, 0x3b4450, 1.05);
+      scene.add(hemiLight);
+
+      // 2. Crisp overhead silver-white gallery spotlight
+      const topSpot = new THREE.SpotLight(0xeef5ff, 58, 28, Math.PI * 0.24, 0.68, 1.35);
+      topSpot.position.set(0.45, 11.4, 1.45);
+      topSpot.target.position.set(0, 2.5, 0.2);
+      topSpot.castShadow = true;
+      topSpot.shadow.mapSize.set(2048, 2048);
+      topSpot.shadow.bias = -0.0004;
+      topSpot.shadow.normalBias = 0.02;
+      topSpot.shadow.camera.near = 2;
+      topSpot.shadow.camera.far = 22;
+      scene.add(topSpot);
+      scene.add(topSpot.target);
+
+      // 3. Soft cool edge-rim light (back-left) to carve crisp basalt & obsidian silhouettes
+      const rimLight = new THREE.DirectionalLight(0xa4c6e6, 1.45);
+      rimLight.position.set(-6.5, 6.2, -5.8);
+      scene.add(rimLight);
+
+      // 4. Gentle front-right cool sculptural fill so blade faces never fall dead black
+      const fillLight = new THREE.DirectionalLight(0x7c93ad, 0.92);
+      fillLight.position.set(5.8, 4.2, 6.4);
+      scene.add(fillLight);
+
+      // 5. Internal restrained crimson-vermilion fissure lights (warm vs cool contrast)
+      const fissureLightA = new THREE.PointLight(0xe23a36, 4.2, 7.2, 1.6);
+      fissureLightA.position.set(-0.48, 3.02, 0.08);
+      scene.add(fissureLightA);
+
+      const fissureLightB = new THREE.PointLight(0xe66548, 3.6, 6.8, 1.6);
+      fissureLightB.position.set(0.55, 3.62, 0.14);
+      scene.add(fissureLightB);
+
+      // Subtle crimson rim kiss on the blade's rear bevel
+      const bladeCrimsonKiss = new THREE.PointLight(0xd9443e, 2.2, 4.5, 1.8);
+      bladeCrimsonKiss.position.set(0.08, 3.25, 0.72);
+      scene.add(bladeCrimsonKiss);
+
+      // =========================================================================
+      // 6. ATMOSPHERE MODES & SMOOTH CAMERA PRESETS
+      // =========================================================================
+      const ATMOSPHERES = {
+        cold: {
+          bg: new THREE.Color(0x13171e),
+          fogDensity: 0.043,
+          hemiSky: new THREE.Color(0x9cb4ce),
+          hemiGround: new THREE.Color(0x3a4350),
+          hemiIntensity: 1.05,
+          spotColor: new THREE.Color(0xeef5ff),
+          spotIntensity: 58,
+          rimColor: new THREE.Color(0xa4c6e6),
+          rimIntensity: 1.45,
+          fillColor: new THREE.Color(0x7c93ad),
+          fillIntensity: 0.92,
+          shaftColor: new THREE.Color(0xcde0f5),
+          shaftOpacity: 0.115,
+          fissureLightScale: 1.0,
+          fissureGlow: 0.60,
+          fractureEmissive: 0.92,
+          floorCrimson: 0.22,
+          bloomStrength: 0.22,
+          warmBoost: 0.0,
+          exposure: 1.08
+        },
+        warm: {
+          bg: new THREE.Color(0x21181a),
+          fogDensity: 0.052,
+          hemiSky: new THREE.Color(0xb89ea0),
+          hemiGround: new THREE.Color(0x4a3638),
+          hemiIntensity: 1.12,
+          spotColor: new THREE.Color(0xf6ebe4),
+          spotIntensity: 52,
+          rimColor: new THREE.Color(0xc99ca2),
+          rimIntensity: 1.38,
+          fillColor: new THREE.Color(0x9e7d78),
+          fillIntensity: 0.96,
+          shaftColor: new THREE.Color(0xe6bfb4),
+          shaftOpacity: 0.135,
+          fissureLightScale: 1.48,
+          fissureGlow: 0.84,
+          fractureEmissive: 1.32,
+          floorCrimson: 0.36,
+          bloomStrength: 0.27,
+          warmBoost: 1.0,
+          exposure: 1.12
+        }
+      };
+
+      let currentModeKey = 'cold';
+      let targetAtmo = ATMOSPHERES.cold;
+      const curAtmo = {
+        bg: ATMOSPHERES.cold.bg.clone(),
+        fogDensity: ATMOSPHERES.cold.fogDensity,
+        hemiSky: ATMOSPHERES.cold.hemiSky.clone(),
+        hemiGround: ATMOSPHERES.cold.hemiGround.clone(),
+        hemiIntensity: ATMOSPHERES.cold.hemiIntensity,
+        spotColor: ATMOSPHERES.cold.spotColor.clone(),
+        spotIntensity: ATMOSPHERES.cold.spotIntensity,
+        rimColor: ATMOSPHERES.cold.rimColor.clone(),
+        rimIntensity: ATMOSPHERES.cold.rimIntensity,
+        fillColor: ATMOSPHERES.cold.fillColor.clone(),
+        fillIntensity: ATMOSPHERES.cold.fillIntensity,
+        shaftColor: ATMOSPHERES.cold.shaftColor.clone(),
+        shaftOpacity: ATMOSPHERES.cold.shaftOpacity,
+        fissureLightScale: ATMOSPHERES.cold.fissureLightScale,
+        fissureGlow: ATMOSPHERES.cold.fissureGlow,
+        fractureEmissive: ATMOSPHERES.cold.fractureEmissive,
+        floorCrimson: ATMOSPHERES.cold.floorCrimson,
+        bloomStrength: ATMOSPHERES.cold.bloomStrength,
+        warmBoost: ATMOSPHERES.cold.warmBoost,
+        exposure: ATMOSPHERES.cold.exposure
+      };
+
+      const CAMERA_PRESETS = {
+        panorama: {
+          pos: new THREE.Vector3(0.35, 3.45, 9.6),
+          target: new THREE.Vector3(0, 3.12, 0.15)
+        },
+        blade: {
+          pos: new THREE.Vector3(2.38, 3.68, 3.92),
+          target: new THREE.Vector3(0.18, 3.30, 1.28)
+        },
+        fissure: {
+          pos: new THREE.Vector3(-2.45, 2.72, 3.85),
+          target: new THREE.Vector3(0.05, 3.28, -0.15)
+        }
+      };
+
+      let camAnim = null;
+      function transitionToCamera(presetKey) {
+        const preset = CAMERA_PRESETS[presetKey];
+        if (!preset) return;
+        // Adjust distance slightly on narrow portrait screens so full sculpture breathes comfortably
+        const isPortrait = window.innerHeight > window.innerWidth * 1.15;
+        const pos = preset.pos.clone();
+        if (isPortrait && presetKey === 'panorama') {
+          pos.z = 11.4;
+          pos.y = 3.55;
+        }
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: pos,
+          startTarget: controls.target.clone(),
+          endTarget: preset.target.clone(),
+          elapsed: 0,
+          duration: 1.15
+        };
+      }
+
+      // Cancel camera flight immediately if user drags or zooms
+      controls.addEventListener('start', () => {
+        camAnim = null;
+      });
+
+      // Apply initial responsive framing on portrait phones
+      if (window.innerHeight > window.innerWidth * 1.15) {
+        camera.position.set(0.35, 3.55, 11.4);
+        controls.update();
+      }
+
+      // =========================================================================
+      // 7. RESIZE SYNCHRONIZATION (Zero Black Blocks / Zero Clipping)
+      // =========================================================================
+      function handleResize() {
+        const { w, h, dpr } = getViewportSize();
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(w, h, true);
+        composer.setPixelRatio(dpr);
+        composer.setSize(w, h);
+        dustObj.mat.uniforms.uPixelRatio.value = dpr;
+      }
+
+      window.addEventListener('resize', handleResize);
+      window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => handleResize());
+        ro.observe(container);
+      }
+
+      // =========================================================================
+      // 8. UI CONTROLS, KEYBOARD SHORTCUTS & STUDY CARD BINDINGS
+      // =========================================================================
+      const audioEngine = new AmbientResonanceAudio();
+
+      const btnCard = document.getElementById('btn-card');
+      const btnCardClose = document.getElementById('btn-card-close');
+      const studyCard = document.getElementById('study-card');
+      const btnAudio = document.getElementById('btn-audio');
+      const iconAudioOff = document.getElementById('icon-audio-off');
+      const iconAudioOn = document.getElementById('icon-audio-on');
+      const btnPure = document.getElementById('btn-pure');
+      const btnPureRestore = document.getElementById('pure-restore-btn');
+      const termContent = document.getElementById('term-content');
+
+      function setCardOpen(open) {
+        studyCard.classList.toggle('open', open);
+        btnCard.classList.toggle('active', open);
+        btnCard.setAttribute('aria-expanded', String(open));
+      }
+
+      btnCard.addEventListener('click', () => {
+        setCardOpen(!studyCard.classList.contains('open'));
+      });
+      btnCardClose.addEventListener('click', () => setCardOpen(false));
+
+      function toggleAudio() {
+        const on = audioEngine.toggle();
+        btnAudio.classList.toggle('active', on);
+        btnAudio.setAttribute('aria-pressed', String(on));
+        iconAudioOff.style.display = on ? 'none' : 'block';
+        iconAudioOn.style.display = on ? 'block' : 'none';
+      }
+      btnAudio.addEventListener('click', toggleAudio);
+
+      function togglePureView(force) {
+        const next = typeof force === 'boolean' ? force : !document.body.classList.contains('pure-view');
+        document.body.classList.toggle('pure-view', next);
+      }
+      btnPure.addEventListener('click', () => togglePureView(true));
+      btnPureRestore.addEventListener('click', () => togglePureView(false));
+
+      // Glossary clicks (both inline terms and bottom chips)
+      const allTermButtons = document.querySelectorAll('[data-term]');
+      function selectGlossaryTerm(key) {
+        const entry = GLOSSARY[key];
+        if (!entry) return;
+        allTermButtons.forEach((b) => {
+          b.classList.toggle('selected', b.dataset.term === key);
+        });
+        termContent.innerHTML = `
+          <div class="term-panel-head">
+            <span class="term-word">${entry.word}</span>
+            <span class="term-tag">${entry.tag}</span>
+          </div>
+          <div class="term-desc">${entry.desc}</div>
+        `;
+      }
+      allTermButtons.forEach((btn) => {
+        btn.addEventListener('click', () => selectGlossaryTerm(btn.dataset.term));
+      });
+
+      // Camera preset buttons
+      const camBtns = document.querySelectorAll('[data-cam]');
+      camBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          camBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          transitionToCamera(btn.dataset.cam);
+        });
+      });
+
+      // Atmosphere mode buttons
+      const modeBtns = document.querySelectorAll('[data-mode]');
+      function setAtmosphere(modeKey) {
+        if (!ATMOSPHERES[modeKey]) return;
+        currentModeKey = modeKey;
+        targetAtmo = ATMOSPHERES[modeKey];
+        modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === modeKey));
+        audioEngine.setWarmMode(modeKey === 'warm');
+      }
+      modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setAtmosphere(btn.dataset.mode));
+      });
+
+      // Keyboard shortcuts: H = Pure View, M = Audio
+      window.addEventListener('keydown', (e) => {
+        if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        const k = e.key.toLowerCase();
+        if (k === 'h') {
+          togglePureView();
+        } else if (k === 'm') {
+          toggleAudio();
+        } else if (k === 'escape' && document.body.classList.contains('pure-view')) {
+          togglePureView(false);
+        }
+      });
+
+      // =========================================================================
+      // 9. ANIMATION LOOP
+      // =========================================================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.getElapsedTime();
+
+        // 1. Smoothly interpolate atmosphere parameters
+        const lerpAlpha = 1 - Math.exp(-dt * 2.4);
+        curAtmo.bg.lerp(targetAtmo.bg, lerpAlpha);
+        scene.background.copy(curAtmo.bg);
+        scene.fog.color.copy(curAtmo.bg);
+        curAtmo.fogDensity += (targetAtmo.fogDensity - curAtmo.fogDensity) * lerpAlpha;
+        scene.fog.density = curAtmo.fogDensity;
+
+        curAtmo.hemiSky.lerp(targetAtmo.hemiSky, lerpAlpha);
+        curAtmo.hemiGround.lerp(targetAtmo.hemiGround, lerpAlpha);
+        curAtmo.hemiIntensity += (targetAtmo.hemiIntensity - curAtmo.hemiIntensity) * lerpAlpha;
+        hemiLight.color.copy(curAtmo.hemiSky);
+        hemiLight.groundColor.copy(curAtmo.hemiGround);
+        hemiLight.intensity = curAtmo.hemiIntensity;
+
+        curAtmo.spotColor.lerp(targetAtmo.spotColor, lerpAlpha);
+        curAtmo.spotIntensity += (targetAtmo.spotIntensity - curAtmo.spotIntensity) * lerpAlpha;
+        topSpot.color.copy(curAtmo.spotColor);
+        topSpot.intensity = curAtmo.spotIntensity;
+
+        curAtmo.rimColor.lerp(targetAtmo.rimColor, lerpAlpha);
+        curAtmo.rimIntensity += (targetAtmo.rimIntensity - curAtmo.rimIntensity) * lerpAlpha;
+        rimLight.color.copy(curAtmo.rimColor);
+        rimLight.intensity = curAtmo.rimIntensity;
+
+        curAtmo.fillColor.lerp(targetAtmo.fillColor, lerpAlpha);
+        curAtmo.fillIntensity += (targetAtmo.fillIntensity - curAtmo.fillIntensity) * lerpAlpha;
+        fillLight.color.copy(curAtmo.fillColor);
+        fillLight.intensity = curAtmo.fillIntensity;
+
+        curAtmo.shaftColor.lerp(targetAtmo.shaftColor, lerpAlpha);
+        curAtmo.shaftOpacity += (targetAtmo.shaftOpacity - curAtmo.shaftOpacity) * lerpAlpha;
+        lightShaft.mat.uniforms.uColor.value.copy(curAtmo.shaftColor);
+        lightShaft.mat.uniforms.uOpacity.value = curAtmo.shaftOpacity;
+        lightShaft.mat.uniforms.uTime.value = t;
+
+        curAtmo.fissureLightScale += (targetAtmo.fissureLightScale - curAtmo.fissureLightScale) * lerpAlpha;
+        curAtmo.fissureGlow += (targetAtmo.fissureGlow - curAtmo.fissureGlow) * lerpAlpha;
+        curAtmo.fractureEmissive += (targetAtmo.fractureEmissive - curAtmo.fractureEmissive) * lerpAlpha;
+        curAtmo.floorCrimson += (targetAtmo.floorCrimson - curAtmo.floorCrimson) * lerpAlpha;
+        curAtmo.bloomStrength += (targetAtmo.bloomStrength - curAtmo.bloomStrength) * lerpAlpha;
+        curAtmo.warmBoost += (targetAtmo.warmBoost - curAtmo.warmBoost) * lerpAlpha;
+        curAtmo.exposure += (targetAtmo.exposure - curAtmo.exposure) * lerpAlpha;
+
+        bloomPass.strength = curAtmo.bloomStrength;
+        renderer.toneMappingExposure = curAtmo.exposure;
+
+        // 2. Restrained Slow-Breathing Cleaved Monolith & Fissure Luminance
+        const breath = Math.sin(t * 0.72);
+        const gapDelta = breath * 0.024;
+        monolith.upperGroup.position.set(
+          monolith.baseUpperOffset.x + monolith.cutNormal.x * gapDelta,
+          monolith.baseUpperOffset.y + monolith.cutNormal.y * gapDelta,
+          0
+        );
+        monolith.lowerGroup.position.set(
+          monolith.baseLowerOffset.x - monolith.cutNormal.x * gapDelta,
+          monolith.baseLowerOffset.y - monolith.cutNormal.y * gapDelta,
+          0
+        );
+        // Subtle floating buoyancy of the entire monolith
+        monolith.group.position.y = 3.28 + Math.sin(t * 0.45) * 0.055;
+
+        const glowPulse = 0.86 + 0.14 * Math.sin(t * 1.05);
+        monolith.glowSheetMat.uniforms.uTime.value = t;
+        monolith.glowSheetMat.uniforms.uIntensity.value = curAtmo.fissureGlow * glowPulse;
+        monolith.fractureMat.emissiveIntensity = curAtmo.fractureEmissive * glowPulse;
+        monolith.filamentMat.opacity = 0.76 + 0.16 * glowPulse;
+
+        fissureLightA.intensity = 4.2 * curAtmo.fissureLightScale * glowPulse;
+        fissureLightB.intensity = 3.6 * curAtmo.fissureLightScale * (0.9 + 0.1 * Math.cos(t * 0.92));
+        bladeCrimsonKiss.intensity = 2.2 * curAtmo.fissureLightScale * glowPulse;
+        floorGlowMat.uniforms.uCrimsonStrength.value = curAtmo.floorCrimson * glowPulse;
+
+        // 3. Hovering Sculptural Blade — Gentle Floating & Slow Contemplative Rotation
+        blade.wrapper.position.y = 3.24 + Math.sin(t * 0.82 + 0.6) * 0.095;
+        blade.wrapper.position.x = 0.18 + Math.sin(t * 0.36) * 0.035;
+        blade.wrapper.rotation.y = -0.26 + Math.sin(t * 0.32) * 0.28 + t * 0.075;
+        blade.wrapper.rotation.z = -0.58 + Math.sin(t * 0.52) * 0.032;
+        blade.wrapper.rotation.x = 0.16 + Math.cos(t * 0.44) * 0.026;
+
+        // 4. Weightless Floating Shards
+        for (let i = 0; i < shardsObj.shards.length; i++) {
+          const s = shardsObj.shards[i];
+          s.mesh.position.y = s.basePos.y + Math.sin(t * s.speed + s.phase) * s.amp;
+          s.mesh.position.x = s.basePos.x + Math.cos(t * s.speed * 0.65 + s.phase) * 0.035;
+          s.mesh.rotation.x = s.baseRot.x + Math.sin(t * 0.24 + s.phase) * 0.14;
+          s.mesh.rotation.y = s.baseRot.y + t * 0.08 * (i % 2 === 0 ? 1 : -1);
+        }
+
+        // 5. Rising Dust Motes
+        dustObj.mat.uniforms.uTime.value = t;
+        dustObj.mat.uniforms.uWarmBoost.value = curAtmo.warmBoost;
+
+        // 6. Smooth Camera Preset Flight
+        if (camAnim) {
+          camAnim.elapsed += dt;
+          const rawP = Math.min(1, camAnim.elapsed / camAnim.duration);
+          // Smooth cubic ease-in-out
+          const p = rawP < 0.5
+            ? 4 * rawP * rawP * rawP
+            : 1 - Math.pow(-2 * rawP + 2, 3) / 2;
+          camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, p);
+          controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, p);
+          if (rawP >= 1) camAnim = null;
+        }
+
+        controls.update();
+        composer.render();
+      }
+
+      // First render & dismiss loader cleanly
+      handleResize();
+      composer.render();
+      const loader = document.getElementById('loader');
+      requestAnimationFrame(() => {
+        loader.classList.add('hidden');
+      });
+      animate();
+    } catch (err) {
+      console.error('Sepisau Luka 3D initialization error:', err);
+      const loader = document.getElementById('loader');
+      if (loader) loader.classList.add('hidden');
+      const banner = document.getElementById('error-banner');
+      const msg = document.getElementById('error-msg');
+      if (banner) banner.style.display = 'flex';
+      if (msg) msg.textContent = `初始化失败：${err && err.message ? err.message : String(err)}`;
+    }
+  </script>
+</body>
+</html>

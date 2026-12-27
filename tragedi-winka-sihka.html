@@ -1,0 +1,2640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Tragedi Winka &amp; Sihka · Sutardji Calzoum Bachri · 3D 视觉诗空间装置</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #12161c;
+      --ink-main: #f0ece4;
+      --ink-sub: rgba(232, 226, 216, 0.78);
+      --ink-muted: rgba(212, 206, 196, 0.54);
+      --hud-bg: rgba(18, 22, 28, 0.68);
+      --hud-hover: rgba(34, 40, 50, 0.84);
+      --hud-border: rgba(235, 228, 214, 0.16);
+      --hud-border-hi: rgba(242, 226, 196, 0.36);
+      --accent-gold: #d5b47c;
+      --accent-crimson: #c44a37;
+      --accent-ember: #df6946;
+      --card-bg: rgba(22, 26, 32, 0.88);
+      --card-border: rgba(232, 222, 206, 0.18);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--ink-main);
+      font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      outline: none;
+    }
+
+    /* Restrained gallery vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 52%, rgba(8, 10, 14, 0.42) 100%);
+      transition: background 0.8s ease;
+    }
+    body.mode-crimson .vignette {
+      background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 46%, rgba(28, 8, 8, 0.48) 100%);
+    }
+
+    /* Loading Veil */
+    #loading-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: radial-gradient(circle at 50% 44%, #1e2530 0%, #10141a 100%);
+      color: #eee8dd;
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+    #loading-veil.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .load-title {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+    }
+    .load-sub {
+      font-size: 12.5px;
+      color: rgba(235, 228, 214, 0.65);
+      letter-spacing: 0.14em;
+    }
+    .load-line {
+      width: 120px;
+      height: 1.5px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .load-line::after {
+      content: "";
+      display: block;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--accent-gold), var(--accent-crimson), transparent);
+      animation: loadSweep 1.2s ease-in-out infinite;
+    }
+    @keyframes loadSweep {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
+
+    /* HUD Layer */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    body.pure-mode #hud-layer {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Pure Mode Restore Pill */
+    #btn-exit-pure {
+      position: fixed;
+      top: max(14px, var(--safe-top));
+      right: 16px;
+      z-index: 40;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease, background 0.2s ease;
+    }
+    body.pure-mode #btn-exit-pure {
+      opacity: 0.62;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    body.pure-mode #btn-exit-pure:hover,
+    body.pure-mode #btn-exit-pure:active {
+      opacity: 1;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: max(14px, var(--safe-top)) 18px 0 18px;
+      pointer-events: none;
+    }
+
+    .top-left {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--hud-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--hud-border);
+      color: var(--ink-sub);
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s ease;
+      white-space: nowrap;
+    }
+    .back-link:hover {
+      background: var(--hud-hover);
+      border-color: var(--hud-border-hi);
+      color: var(--ink-main);
+    }
+    .back-link:active {
+      transform: scale(0.96);
+    }
+
+    .brand-title {
+      padding: 7px 14px;
+      border-radius: 14px;
+      background: var(--hud-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--hud-border);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.28);
+    }
+    .brand-title h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(17px, 2.2vw, 21px);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: #f6f1e8;
+      line-height: 1.15;
+    }
+    .brand-title p {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid var(--hud-border);
+      background: var(--hud-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--ink-sub);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+    .hud-btn:hover {
+      background: var(--hud-hover);
+      border-color: var(--hud-border-hi);
+      color: var(--ink-main);
+    }
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+    .hud-btn.active {
+      background: rgba(196, 158, 96, 0.26);
+      border-color: rgba(224, 192, 134, 0.56);
+      color: #fffaf0;
+      box-shadow: 0 0 14px rgba(213, 180, 124, 0.2);
+    }
+    .hud-btn.crimson-active {
+      background: rgba(186, 66, 46, 0.34);
+      border-color: rgba(235, 118, 92, 0.62);
+      color: #fff4ef;
+      box-shadow: 0 0 16px rgba(196, 74, 55, 0.26);
+    }
+
+    .btn-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(235, 228, 214, 0.38);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .hud-btn.active .btn-dot {
+      background: #f5d89e;
+      box-shadow: 0 0 8px rgba(245, 216, 158, 0.9);
+    }
+
+    /* Floating Study Card (Right side on desktop, bottom drawer on mobile) */
+    .study-card {
+      position: absolute;
+      top: calc(74px + var(--safe-top));
+      right: 18px;
+      width: min(392px, calc(100vw - 36px));
+      max-height: calc(100vh - 168px - var(--safe-top) - var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(213, 180, 124, 0.08), transparent 48%),
+        radial-gradient(circle at 90% 92%, rgba(196, 74, 55, 0.11), transparent 52%),
+        var(--card-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 248, 236, 0.07);
+      color: var(--ink-main);
+      transform-origin: top right;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px) scale(0.98);
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
+    }
+    .study-card.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .card-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid rgba(232, 222, 206, 0.12);
+    }
+    .card-meta-title {
+      font-family: "Cormorant Garamond", "Noto Serif SC", serif;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: #f6f1e8;
+      line-height: 1.2;
+    }
+    .card-meta-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+    }
+    .card-close {
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(232, 222, 206, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ink-sub);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .card-close:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .card-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding: 14px 16px 16px;
+    }
+    .card-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .card-scroll::-webkit-scrollbar-thumb {
+      background: rgba(232, 222, 206, 0.22);
+      border-radius: 99px;
+    }
+
+    .section-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      background: rgba(213, 180, 124, 0.14);
+      color: var(--accent-gold);
+      border: 1px solid rgba(213, 180, 124, 0.24);
+    }
+    .section-tag.crimson {
+      background: rgba(196, 74, 55, 0.16);
+      color: #ef8a75;
+      border-color: rgba(196, 74, 55, 0.3);
+    }
+
+    /* Classic Zigzag Concrete Poem Typography */
+    .zigzag-box {
+      background: rgba(10, 13, 18, 0.56);
+      border: 1px solid rgba(232, 222, 206, 0.12);
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+      font-family: "IBM Plex Mono", "Courier New", monospace;
+      font-size: 12.2px;
+      line-height: 1.48;
+      letter-spacing: 0.04em;
+      overflow-x: auto;
+    }
+    .zz-line {
+      white-space: pre;
+      display: block;
+    }
+    .zz-order { color: #e8decb; }
+    .zz-pivot { color: #d5b47c; font-weight: 500; }
+    .zz-invert { color: #e37b63; }
+    .zz-frag { color: rgba(235, 136, 110, 0.72); letter-spacing: 0.16em; }
+
+    .polarity-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .polarity-pill {
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(232, 222, 206, 0.11);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .polarity-pill strong {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12.5px;
+      color: var(--accent-gold);
+    }
+    .polarity-pill .inv {
+      font-family: "IBM Plex Mono", monospace;
+      color: #ea7d65;
+      font-weight: 600;
+    }
+    .polarity-pill span.zh {
+      display: block;
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .essay-note {
+      font-family: "Noto Serif SC", serif;
+      font-size: 12.8px;
+      line-height: 1.72;
+      color: var(--ink-sub);
+      margin-bottom: 14px;
+    }
+
+    .vocab-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 6px;
+    }
+    .vocab-chip {
+      appearance: none;
+      cursor: pointer;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px dashed rgba(213, 180, 124, 0.5);
+      background: rgba(213, 180, 124, 0.09);
+      color: #f2dcb4;
+      font-family: "Cormorant Garamond", "Noto Serif SC", serif;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease, color 0.18s ease;
+    }
+    .vocab-chip.inv-chip {
+      border-color: rgba(226, 114, 90, 0.55);
+      background: rgba(196, 74, 55, 0.14);
+      color: #f5b3a2;
+    }
+    .vocab-chip:hover {
+      background: rgba(213, 180, 124, 0.22);
+      transform: translateY(-1px);
+    }
+    .vocab-chip.inv-chip:hover {
+      background: rgba(196, 74, 55, 0.28);
+    }
+    .vocab-chip.selected {
+      background: rgba(213, 180, 124, 0.34);
+      border-style: solid;
+      border-color: #f0d199;
+      color: #fffdf8;
+    }
+    .vocab-chip.inv-chip.selected {
+      background: rgba(196, 74, 55, 0.42);
+      border-style: solid;
+      border-color: #f39a86;
+      color: #fff6f4;
+    }
+
+    .vocab-hint {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 6px;
+    }
+
+    /* Glossary Popover Inside Study Card */
+    .gloss-panel {
+      flex-shrink: 0;
+      border-top: 1px solid rgba(213, 180, 124, 0.24);
+      background: rgba(14, 17, 22, 0.94);
+      padding: 12px 16px 14px;
+      display: none;
+      animation: glossIn 0.22s ease;
+    }
+    .gloss-panel.visible {
+      display: block;
+    }
+    @keyframes glossIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .gloss-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .gloss-term {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-right: 8px;
+    }
+    .gloss-meaning {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f5efe4;
+    }
+    .gloss-close {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .gloss-close:hover { color: #fff; }
+    .gloss-note {
+      font-family: "Noto Serif SC", serif;
+      font-size: 12.4px;
+      line-height: 1.65;
+      color: var(--ink-sub);
+    }
+
+    /* Bottom Control Dock */
+    .bottom-dock {
+      position: absolute;
+      left: 50%;
+      bottom: max(16px, var(--safe-bottom));
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+      max-width: calc(100vw - 24px);
+    }
+
+    .dock-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--hud-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--hud-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34);
+    }
+
+    .dock-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-sub);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .dock-btn:hover {
+      color: var(--ink-main);
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .dock-btn.active {
+      background: rgba(213, 180, 124, 0.25);
+      border-color: rgba(226, 198, 146, 0.5);
+      color: #fffbf2;
+      box-shadow: 0 0 12px rgba(213, 180, 124, 0.16);
+    }
+    .dock-btn.mode-btn.crimson-on {
+      background: rgba(196, 74, 55, 0.36);
+      border-color: rgba(238, 118, 92, 0.62);
+      color: #fff5f0;
+      box-shadow: 0 0 14px rgba(196, 74, 55, 0.28);
+    }
+
+    /* Toast Pill */
+    #toast-pill {
+      position: fixed;
+      left: 50%;
+      bottom: calc(max(16px, var(--safe-bottom)) + 64px);
+      transform: translateX(-50%) translateY(10px);
+      z-index: 50;
+      padding: 7px 15px;
+      border-radius: 999px;
+      background: rgba(20, 24, 30, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(232, 222, 206, 0.2);
+      color: #f3ede2;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+    #toast-pill.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile Portrait Adaptive Layout */
+    @media (max-width: 720px) {
+      .top-bar {
+        padding: max(10px, var(--safe-top)) 10px 0 10px;
+        gap: 8px;
+      }
+      .top-left {
+        gap: 6px;
+      }
+      .back-link {
+        padding: 6px 10px;
+        font-size: 11.5px;
+      }
+      .brand-title {
+        padding: 6px 10px;
+        border-radius: 11px;
+      }
+      .brand-title h1 {
+        font-size: 15px;
+      }
+      .brand-title p {
+        font-size: 10px;
+      }
+      .top-actions {
+        gap: 5px;
+      }
+      .hud-btn {
+        font-size: 11.5px;
+        padding: 6.5px 10px;
+      }
+      .study-card {
+        top: auto;
+        right: auto;
+        left: 50%;
+        bottom: calc(max(10px, var(--safe-bottom)) + 98px);
+        transform: translateX(-50%) translateY(12px);
+        transform-origin: bottom center;
+        width: calc(100vw - 20px);
+        max-height: min(44vh, calc(100vh - 196px));
+        border-radius: 16px;
+      }
+      .study-card.open {
+        transform: translateX(-50%) translateY(0);
+      }
+      .bottom-dock {
+        bottom: max(10px, var(--safe-bottom));
+        flex-direction: column;
+        gap: 6px;
+        width: calc(100vw - 16px);
+      }
+      .dock-group {
+        max-width: 100%;
+        overflow-x: auto;
+      }
+      .dock-btn {
+        font-size: 11.8px;
+        padding: 6px 11px;
+      }
+      #toast-pill {
+        bottom: calc(max(10px, var(--safe-bottom)) + 104px);
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loading-veil">
+    <div class="load-title">Tragedi Winka &amp; Sihka</div>
+    <div class="load-sub">SUTARDJI CALZOUM BACHRI · 咒语派空间装置布展中</div>
+    <div class="load-line"></div>
+  </div>
+
+  <canvas id="scene-canvas"></canvas>
+  <div class="vignette"></div>
+
+  <button id="btn-exit-pure" class="hud-btn" type="button">显示界面</button>
+
+  <div id="hud-layer">
+    <header class="top-bar">
+      <div class="top-left">
+        <a class="back-link" href="./index.html" aria-label="返回合集首页">← 返回合集首页</a>
+        <div class="brand-title">
+          <h1>Tragedi Winka &amp; Sihka</h1>
+          <p>Sutardji Calzoum Bachri · 1971</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btn-study" class="hud-btn" type="button" aria-expanded="false">研习卡片</button>
+        <button id="btn-sound" class="hud-btn" type="button" aria-pressed="false" title="快捷键 M">
+          <span class="btn-dot"></span><span id="sound-label">声音关</span>
+        </button>
+        <button id="btn-pure" class="hud-btn" type="button" title="快捷键 H">纯净视角</button>
+      </div>
+    </header>
+
+    <aside id="study-card" class="study-card" aria-label="诗歌研习卡片">
+      <div class="card-header">
+        <div>
+          <div class="card-meta-title">《温卡与西卡的悲剧》</div>
+          <div class="card-meta-sub">Tragedi Winka &amp; Sihka · 印尼咒语派视觉诗</div>
+        </div>
+        <button id="btn-close-card" class="card-close" type="button" aria-label="关闭研习卡片">&times;</button>
+      </div>
+      <div class="card-scroll">
+        <div class="section-tag">锯齿排印原构 · CONCRETE TYPOGRAPHY</div>
+        <div class="zigzag-box" aria-label="原诗锯齿排印结构">
+          <span class="zz-line zz-order">kawin</span>
+          <span class="zz-line zz-order">    kawin</span>
+          <span class="zz-line zz-order">        kawin</span>
+          <span class="zz-line zz-order">            kawin</span>
+          <span class="zz-line zz-pivot">                ka</span>
+          <span class="zz-line zz-pivot">                win</span>
+          <span class="zz-line zz-pivot">                ka</span>
+          <span class="zz-line zz-pivot">                win</span>
+          <span class="zz-line zz-invert">            winka</span>
+          <span class="zz-line zz-invert">        winka</span>
+          <span class="zz-line zz-invert">    winka</span>
+          <span class="zz-line zz-invert">winka</span>
+          <span class="zz-line zz-invert">sihka</span>
+          <span class="zz-line zz-invert">    sihka</span>
+          <span class="zz-line zz-invert">        sihka</span>
+          <span class="zz-line zz-pivot">            sih</span>
+          <span class="zz-line zz-pivot">            ka</span>
+          <span class="zz-line zz-pivot">            sih</span>
+          <span class="zz-line zz-pivot">            ka</span>
+          <span class="zz-line zz-order">        kasih</span>
+          <span class="zz-line zz-order">    kasih</span>
+          <span class="zz-line zz-order">kasih</span>
+          <span class="zz-line zz-frag">    k   u   . . .</span>
+        </div>
+
+        <div class="polarity-row">
+          <div class="polarity-pill">
+            <strong>kawin</strong> ↔ <span class="inv">winka</span>
+            <span class="zh">结婚 ↔ 倒置失序的婚姻</span>
+          </div>
+          <div class="polarity-pill">
+            <strong>kasih</strong> ↔ <span class="inv">sihka</span>
+            <span class="zh">相爱 ↔ 破碎异化的爱意</span>
+          </div>
+        </div>
+
+        <p class="essay-note">
+          苏塔尔吉（Sutardji Calzoum Bachri）在 1971 年以极简的两组双音节词构建出震撼的现代视觉诗：词序沿锯齿阶梯向下坠落、撕裂、翻转，将原本完整的婚姻（kawin）与爱意（kasih）拧成陌生而失重的空壳（winka / sihka），最终瓦解为散落的音节残片。
+        </p>
+
+        <div class="section-tag crimson">点击词条 · 诗学研习</div>
+        <div class="vocab-list">
+          <button class="vocab-chip" data-term="kawin" type="button">kawin</button>
+          <button class="vocab-chip" data-term="kasih" type="button">kasih</button>
+          <button class="vocab-chip inv-chip" data-term="winka-sihka" type="button">winka / sihka</button>
+          <button class="vocab-chip inv-chip" data-term="tragedi" type="button">Tragedi</button>
+          <button class="vocab-chip" data-term="mantra" type="button">Puisi Mantra</button>
+        </div>
+        <div class="vocab-hint">点击上方任意高亮词条，查看中文释义与现代诗学赏析。</div>
+      </div>
+
+      <div id="gloss-panel" class="gloss-panel" role="region" aria-live="polite">
+        <div class="gloss-head">
+          <div>
+            <span id="gloss-term" class="gloss-term"></span>
+            <span id="gloss-meaning" class="gloss-meaning"></span>
+          </div>
+          <button id="btn-close-gloss" class="gloss-close" type="button" aria-label="收起词条释义">&times;</button>
+        </div>
+        <div id="gloss-note" class="gloss-note"></div>
+      </div>
+    </aside>
+
+    <nav class="bottom-dock" aria-label="镜头与展厅氛围控制">
+      <div class="dock-group" role="group" aria-label="镜头视角">
+        <button class="dock-btn cam-btn active" data-cam="overview" type="button">阶梯全景</button>
+        <button class="dock-btn cam-btn" data-cam="summit" type="button">正序起点</button>
+        <button class="dock-btn cam-btn" data-cam="shards" type="button">坠落碎片</button>
+      </div>
+      <div class="dock-group" role="group" aria-label="展厅氛围">
+        <button class="dock-btn mode-btn active" data-mode="calm" type="button">静谧展厅</button>
+        <button class="dock-btn mode-btn" data-mode="crimson" type="button">崩塌赤暮</button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="toast-pill" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. DETERMINISTIC NOISE & PROCEDURAL CANVAS PBR TEXTURE GENERATORS
+    // =========================================================================
+    function hash2(x, y) {
+      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+
+    function noise2D(x, y) {
+      const ix = Math.floor(x), iy = Math.floor(y);
+      const fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy);
+      const b = hash2(ix + 1, iy);
+      const c = hash2(ix, iy + 1);
+      const d = hash2(ix + 1, iy + 1);
+      return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    function fbm(x, y, oct = 4) {
+      let val = 0, amp = 0.5, freq = 1.0;
+      for (let i = 0; i < oct; i++) {
+        val += amp * noise2D(x * freq, y * freq);
+        freq *= 2.02;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    function seededRandom(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    // 1a. Honed Matte-Polished Dark Basalt Gallery Floor PBR
+    function createBasaltFloorPBR() {
+      const size = 512;
+      const diffC = document.createElement('canvas');
+      const roughC = document.createElement('canvas');
+      const bumpC = document.createElement('canvas');
+      diffC.width = roughC.width = bumpC.width = size;
+      diffC.height = roughC.height = bumpC.height = size;
+      const dCtx = diffC.getContext('2d');
+      const rCtx = roughC.getContext('2d');
+      const bCtx = bumpC.getContext('2d');
+
+      const dImg = dCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+      const bImg = bCtx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size;
+          const v = y / size;
+          const n1 = fbm(u * 7.0, v * 7.0, 4);
+          const n2 = fbm(u * 22.0 + 3.1, v * 22.0 - 1.7, 3);
+          const vein = Math.abs(fbm(u * 5.0 + n1 * 1.4, v * 5.0 - n1 * 1.1, 4) - 0.5);
+          const veinBoost = vein < 0.035 ? (1.0 - vein / 0.035) * 20 : 0;
+
+          // Architectural large basalt tile seams (4x4 per repeat)
+          const gx = (x % 128);
+          const gy = (y % 128);
+          const isSeam = (gx < 2 || gy < 2);
+
+          // Rich dark charcoal-slate basalt (never dead black)
+          const base = 34 + n1 * 22 + n2 * 9 + veinBoost - (isSeam ? 14 : 0);
+          const r = Math.max(16, Math.min(255, base * 0.94));
+          const g = Math.max(18, Math.min(255, base * 0.99));
+          const b = Math.max(22, Math.min(255, base * 1.08));
+
+          // Honed low-to-mid roughness (0.20..0.44) for restrained sculptural reflections
+          const rough = isSeam ? 215 : Math.max(46, Math.min(130, 56 + n1 * 48 + (1 - n2) * 22));
+          const bump = isSeam ? 42 : Math.max(0, Math.min(255, 118 + (n2 - 0.5) * 65 + veinBoost * 1.4));
+
+          const idx = (y * size + x) * 4;
+          dImg.data[idx] = r;
+          dImg.data[idx + 1] = g;
+          dImg.data[idx + 2] = b;
+          dImg.data[idx + 3] = 255;
+
+          rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rough;
+          rImg.data[idx + 3] = 255;
+
+          bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bump;
+          bImg.data[idx + 3] = 255;
+        }
+      }
+
+      dCtx.putImageData(dImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+      bCtx.putImageData(bImg, 0, 0);
+
+      const makeTex = (c, srgb) => {
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(7, 7);
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.anisotropy = 8;
+        return t;
+      };
+
+      return {
+        map: makeTex(diffC, true),
+        roughnessMap: makeTex(roughC, false),
+        bumpMap: makeTex(bumpC, false)
+      };
+    }
+
+    // 1b. Side-Edge Material Textures (Brushed Bronze, Cool Limestone, Rusted Iron)
+    function createEdgePBR(kind) {
+      const size = 256;
+      const diffC = document.createElement('canvas');
+      const roughC = document.createElement('canvas');
+      diffC.width = roughC.width = size;
+      diffC.height = roughC.height = size;
+      const dCtx = diffC.getContext('2d');
+      const rCtx = roughC.getContext('2d');
+
+      if (kind === 'bronze') {
+        const grad = dCtx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#7e6645');
+        grad.addColorStop(0.5, '#9d825a');
+        grad.addColorStop(1, '#685236');
+        dCtx.fillStyle = grad;
+        dCtx.fillRect(0, 0, size, size);
+        for (let y = 0; y < size; y += 2) {
+          const a = 0.04 + hash2(y, 3.1) * 0.08;
+          dCtx.fillStyle = y % 4 === 0 ? `rgba(255,240,210,${a})` : `rgba(30,22,12,${a})`;
+          dCtx.fillRect(0, y, size, 1);
+        }
+        rCtx.fillStyle = '#5e5e5e';
+        rCtx.fillRect(0, 0, size, size);
+      } else if (kind === 'limestone') {
+        dCtx.fillStyle = '#c9c6be';
+        dCtx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 900; i++) {
+          const x = hash2(i, 1.3) * size;
+          const y = hash2(i, 7.9) * size;
+          const r = 1 + hash2(i, 4.4) * 3.5;
+          dCtx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(92,98,105,0.12)';
+          dCtx.fillRect(x, y, r, r);
+        }
+        rCtx.fillStyle = '#b4b4b4';
+        rCtx.fillRect(0, 0, size, size);
+      } else {
+        // Rusted iron
+        dCtx.fillStyle = '#472a25';
+        dCtx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 600; i++) {
+          const x = hash2(i, 2.7) * size;
+          const y = hash2(i, 9.1) * size;
+          const rad = 2 + hash2(i, 5.2) * 9;
+          const col = i % 3 === 0 ? 'rgba(132,54,36,0.22)' : (i % 3 === 1 ? 'rgba(54,34,32,0.28)' : 'rgba(164,78,44,0.14)');
+          dCtx.fillStyle = col;
+          dCtx.beginPath();
+          dCtx.arc(x, y, rad, 0, Math.PI * 2);
+          dCtx.fill();
+        }
+        rCtx.fillStyle = '#9e9e9e';
+        rCtx.fillRect(0, 0, size, size);
+      }
+
+      const map = new THREE.CanvasTexture(diffC);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const roughnessMap = new THREE.CanvasTexture(roughC);
+      roughnessMap.colorSpace = THREE.NoColorSpace;
+      return { map, roughnessMap };
+    }
+
+    // 1c. High-Contrast Typographic Slab Canvas PBR (Diffuse + Emissive + Bump)
+    // Generates crisp front/back sculpture plates in 3 material styles:
+    //   'limestone' (cool pale limestone), 'bronze' (matte brushed bronze), 'rust' (weathered dark rust iron)
+    function createTypographicSlabTextures(word, style, weathering = 0, seed = 1) {
+      const W = 1024;
+      const H = 320;
+      const diffC = document.createElement('canvas');
+      const emC = document.createElement('canvas');
+      const bumpC = document.createElement('canvas');
+      diffC.width = emC.width = bumpC.width = W;
+      diffC.height = emC.height = bumpC.height = H;
+
+      const ctx = diffC.getContext('2d');
+      const eCtx = emC.getContext('2d');
+      const bCtx = bumpC.getContext('2d');
+      const rand = seededRandom(seed * 97 + word.length * 13);
+
+      // Clear emissive to black
+      eCtx.fillStyle = '#000000';
+      eCtx.fillRect(0, 0, W, H);
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, W, H);
+
+      // Base surface fill
+      if (style === 'limestone') {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#dad7cf');
+        g.addColorStop(0.5, '#cbc8bf');
+        g.addColorStop(1, '#b8b6ae');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // Mineral stone speckles & soft clouding
+        for (let i = 0; i < 1600; i++) {
+          const x = rand() * W;
+          const y = rand() * H;
+          const sz = 1 + rand() * 5;
+          ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,252,0.16)' : 'rgba(84,90,98,0.11)';
+          ctx.fillRect(x, y, sz, sz * 0.8);
+          bCtx.fillStyle = rand() > 0.5 ? 'rgba(170,170,170,0.22)' : 'rgba(95,95,95,0.22)';
+          bCtx.fillRect(x, y, sz, sz);
+        }
+        // Subtle architectural border engraving
+        ctx.strokeStyle = 'rgba(72, 74, 78, 0.35)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(18, 18, W - 36, H - 36);
+      } else if (style === 'bronze') {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#6a563b');
+        g.addColorStop(0.45, '#8f754e');
+        g.addColorStop(1, '#58452e');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // Fine brushed metal horizontal grain
+        for (let y = 0; y < H; y += 2) {
+          const a = 0.03 + rand() * 0.07;
+          ctx.fillStyle = y % 4 === 0 ? `rgba(255,236,196,${a})` : `rgba(24,18,10,${a})`;
+          ctx.fillRect(0, y, W, 1);
+          bCtx.fillStyle = y % 4 === 0 ? 'rgba(148,148,148,0.25)' : 'rgba(110,110,110,0.25)';
+          bCtx.fillRect(0, y, W, 1);
+        }
+        // Subtle verdigris / patina near edges as weathering rises
+        if (weathering > 0.15) {
+          for (let i = 0; i < Math.floor(weathering * 260); i++) {
+            const x = rand() * W;
+            const y = rand() * H;
+            const r = 6 + rand() * 24;
+            ctx.fillStyle = rand() > 0.45
+              ? `rgba(74, 96, 86, ${0.09 * weathering})`
+              : `rgba(42, 30, 22, ${0.14 * weathering})`;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.strokeStyle = 'rgba(235, 212, 168, 0.42)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(18, 18, W - 36, H - 36);
+      } else {
+        // Dark weathered rust iron ('rust')
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#3a2523');
+        g.addColorStop(0.5, '#4c2c25');
+        g.addColorStop(1, '#311f1e');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // Oxidized rust patches & pitted iron texture
+        for (let i = 0; i < 420; i++) {
+          const x = rand() * W;
+          const y = rand() * H;
+          const r = 4 + rand() * 26;
+          const t = rand();
+          ctx.fillStyle = t < 0.35
+            ? 'rgba(138, 52, 34, 0.24)'
+            : (t < 0.7 ? 'rgba(42, 26, 26, 0.28)' : 'rgba(168, 78, 42, 0.15)');
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          bCtx.fillStyle = t < 0.5 ? 'rgba(80,80,80,0.35)' : 'rgba(168,168,168,0.3)';
+          bCtx.beginPath();
+          bCtx.arc(x, y, r * 0.7, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+        ctx.strokeStyle = 'rgba(196, 98, 72, 0.32)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(18, 18, W - 36, H - 36);
+      }
+
+      // Typography rendering — crisp, monumental museum modernist lettering
+      const isShort = word.length <= 3;
+      const fontSize = isShort ? 168 : 148;
+      const fontFamily = (style === 'rust')
+        ? `600 ${fontSize}px "IBM Plex Mono", "Courier New", monospace`
+        : `600 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+
+      ctx.font = fontFamily;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      eCtx.font = fontFamily;
+      eCtx.textAlign = 'center';
+      eCtx.textBaseline = 'middle';
+      bCtx.font = fontFamily;
+      bCtx.textAlign = 'center';
+      bCtx.textBaseline = 'middle';
+
+      // Optional slight vertical fracture shear on inverted/stressed text
+      const letterSpacing = style === 'rust' ? 14 : 10;
+      const drawSpacedText = (targetCtx, text, cx, cy, spacing, jitterAmt = 0) => {
+        const chars = text.split('');
+        const widths = chars.map(ch => targetCtx.measureText(ch).width);
+        const totalW = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+        let curX = cx - totalW / 2;
+        chars.forEach((ch, idx) => {
+          const chW = widths[idx];
+          const jx = jitterAmt > 0 ? (hash2(idx + seed, 1.7) - 0.5) * jitterAmt : 0;
+          const jy = jitterAmt > 0 ? (hash2(idx + seed, 6.3) - 0.5) * jitterAmt : 0;
+          targetCtx.fillText(ch, curX + chW / 2 + jx, cy + jy);
+          curX += chW + spacing;
+        });
+      };
+
+      const jitter = weathering > 0.45 ? (weathering - 0.45) * 16 : 0;
+
+      // Emboss/engrave bump for text
+      bCtx.fillStyle = style === 'limestone' ? '#404040' : '#ececec';
+      drawSpacedText(bCtx, word, W / 2, H / 2 + 4, letterSpacing, jitter);
+
+      // Text shadow / recessed bevel
+      ctx.fillStyle = style === 'limestone' ? 'rgba(255,255,255,0.55)' : 'rgba(10,8,6,0.68)';
+      drawSpacedText(ctx, word, W / 2 + 3, H / 2 + 7, letterSpacing, jitter);
+
+      // Main high-contrast text fill + controlled emissive glow
+      if (style === 'limestone') {
+        ctx.fillStyle = '#24272d';
+        drawSpacedText(ctx, word, W / 2, H / 2 + 4, letterSpacing, jitter);
+        // Subtle luminous platinum inlay on top calm slabs
+        if (weathering < 0.25) {
+          eCtx.fillStyle = '#5a5344';
+          drawSpacedText(eCtx, word, W / 2, H / 2 + 4, letterSpacing, jitter);
+        }
+      } else if (style === 'bronze') {
+        ctx.fillStyle = '#f8f0df';
+        drawSpacedText(ctx, word, W / 2, H / 2 + 4, letterSpacing, jitter);
+        eCtx.fillStyle = weathering < 0.25 ? '#9d8864' : '#5c4b34';
+        drawSpacedText(eCtx, word, W / 2, H / 2 + 4, letterSpacing, jitter);
+      } else {
+        // Rusted iron: pale bone-ash lettering with faint ember edge glow
+        ctx.fillStyle = '#ece2d6';
+        drawSpacedText(ctx, word, W / 2, H / 2 + 4, letterSpacing, jitter);
+        eCtx.fillStyle = '#753328';
+        drawSpacedText(eCtx, word, W / 2, H / 2 + 4, letterSpacing, jitter);
+      }
+
+      // Procedural fracture cracks with restrained glowing crimson veins as weathering increases
+      if (weathering > 0.2) {
+        const crackCount = Math.floor(1 + weathering * 4.5);
+        for (let c = 0; c < crackCount; c++) {
+          let cx = (0.14 + rand() * 0.72) * W;
+          let cy = rand() > 0.5 ? 0 : H;
+          const dirY = cy === 0 ? 1 : -1;
+          const segs = 6 + Math.floor(rand() * 7);
+
+          ctx.beginPath();
+          eCtx.beginPath();
+          bCtx.beginPath();
+          ctx.moveTo(cx, cy);
+          eCtx.moveTo(cx, cy);
+          bCtx.moveTo(cx, cy);
+
+          for (let s = 0; s < segs; s++) {
+            cx += (rand() - 0.5) * 76;
+            cy += dirY * (24 + rand() * 44);
+            ctx.lineTo(cx, cy);
+            eCtx.lineTo(cx, cy);
+            bCtx.lineTo(cx, cy);
+          }
+
+          // Dark crack trough
+          ctx.strokeStyle = 'rgba(14, 10, 10, 0.85)';
+          ctx.lineWidth = 3.2 + weathering * 2.5;
+          ctx.stroke();
+
+          // Fine ember/crimson core inside crack
+          ctx.strokeStyle = `rgba(218, 72, 48, ${0.42 + weathering * 0.45})`;
+          ctx.lineWidth = 1.4 + weathering * 1.1;
+          ctx.stroke();
+
+          // Emissive crack glow (triggers restrained UnrealBloom at high weathering)
+          eCtx.strokeStyle = `rgba(255, 92, 58, ${0.45 + weathering * 0.52})`;
+          eCtx.lineWidth = 2.2 + weathering * 1.4;
+          eCtx.stroke();
+
+          bCtx.strokeStyle = '#181818';
+          bCtx.lineWidth = 4.5;
+          bCtx.stroke();
+        }
+      }
+
+      const map = new THREE.CanvasTexture(diffC);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+
+      const emissiveMap = new THREE.CanvasTexture(emC);
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      emissiveMap.anisotropy = 4;
+
+      const bumpMap = new THREE.CanvasTexture(bumpC);
+      bumpMap.colorSpace = THREE.NoColorSpace;
+
+      return { map, emissiveMap, bumpMap };
+    }
+
+    // 1d. Shattered Letter Shard Canvas Texture (square glyph piece)
+    function createShardGlyphTexture(glyph, style, seed) {
+      const S = 256;
+      const diffC = document.createElement('canvas');
+      const emC = document.createElement('canvas');
+      diffC.width = emC.width = S;
+      diffC.height = emC.height = S;
+      const ctx = diffC.getContext('2d');
+      const eCtx = emC.getContext('2d');
+      const rand = seededRandom(seed * 31);
+
+      eCtx.fillStyle = '#000000';
+      eCtx.fillRect(0, 0, S, S);
+
+      if (style === 'bronze') {
+        ctx.fillStyle = '#755f41';
+      } else if (style === 'limestone') {
+        ctx.fillStyle = '#b9b7af';
+      } else {
+        ctx.fillStyle = '#432724';
+      }
+      ctx.fillRect(0, 0, S, S);
+
+      for (let i = 0; i < 90; i++) {
+        ctx.fillStyle = rand() > 0.5 ? 'rgba(255,245,230,0.08)' : 'rgba(18,12,10,0.16)';
+        ctx.fillRect(rand() * S, rand() * S, 4 + rand() * 14, 4 + rand() * 14);
+      }
+
+      // Glowing fractured edge border
+      ctx.strokeStyle = style === 'rust' ? 'rgba(214,82,56,0.55)' : 'rgba(220,192,140,0.35)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, S - 8, S - 8);
+
+      eCtx.strokeStyle = style === 'rust' ? 'rgba(220,76,48,0.65)' : 'rgba(180,150,104,0.35)';
+      eCtx.lineWidth = 4;
+      eCtx.strokeRect(4, 4, S - 8, S - 8);
+
+      const fs = glyph.length > 1 ? 112 : 148;
+      ctx.font = `600 ${fs}px "IBM Plex Mono", Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = style === 'limestone' ? '#24272d' : '#f1e7da';
+      ctx.fillText(glyph, S / 2, S / 2 + 4);
+
+      eCtx.font = ctx.font;
+      eCtx.textAlign = 'center';
+      eCtx.textBaseline = 'middle';
+      eCtx.fillStyle = style === 'rust' ? '#702f22' : '#4e4232';
+      eCtx.fillText(glyph, S / 2, S / 2 + 4);
+
+      const map = new THREE.CanvasTexture(diffC);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      const emissiveMap = new THREE.CanvasTexture(emC);
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      return { map, emissiveMap };
+    }
+
+    // 1e. Soft Radial Particle Texture
+    function createSoftParticleTexture() {
+      const S = 64;
+      const c = document.createElement('canvas');
+      c.width = c.height = S;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(S / 2, S / 2, 1, S / 2, S / 2, S / 2);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.32, 'rgba(255,248,236,0.72)');
+      g.addColorStop(0.7, 'rgba(255,232,210,0.18)');
+      g.addColorStop(1, 'rgba(255,220,200,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, S, S);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    // =========================================================================
+    // 2. THREE.JS RENDERER, SCENE, ENVIRONMENT & POST-PROCESSING
+    // =========================================================================
+    const canvas = document.getElementById('scene-canvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+
+    const getDPR = () => Math.min(window.devicePixelRatio || 1, 2);
+    const isPortrait = () => window.innerHeight > window.innerWidth * 1.05;
+
+    renderer.setPixelRatio(getDPR());
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    const bgCalm = new THREE.Color(0x141920);
+    const bgCrimson = new THREE.Color(0x231213);
+    scene.background = bgCalm.clone();
+    scene.fog = new THREE.FogExp2(0x161c24, 0.022);
+
+    // Procedural Museum Studio Environment Map (PMREM) for crisp metallic & honed-stone reflections
+    function buildGalleryEnvironment() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x1c232d);
+
+      // Overhead soft gallery skylight strip
+      const topStrip = new THREE.Mesh(
+        new THREE.PlaneGeometry(18, 4),
+        new THREE.MeshBasicMaterial({ color: 0xe6eef6, side: THREE.DoubleSide })
+      );
+      topStrip.position.set(0, 9, 0);
+      topStrip.rotation.x = Math.PI / 2;
+      envScene.add(topStrip);
+
+      // Warm bronze bounce panel (right)
+      const warmPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(12, 8),
+        new THREE.MeshBasicMaterial({ color: 0xc29e74, side: THREE.DoubleSide })
+      );
+      warmPanel.position.set(10, 3, 4);
+      warmPanel.lookAt(0, 2, 0);
+      envScene.add(warmPanel);
+
+      // Cool cyan-slate contour panel (left)
+      const coolPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(12, 8),
+        new THREE.MeshBasicMaterial({ color: 0x6f94b2, side: THREE.DoubleSide })
+      );
+      coolPanel.position.set(-10, 4, -2);
+      coolPanel.lookAt(0, 2, 0);
+      envScene.add(coolPanel);
+
+      // Subtle crimson floor chasm glow
+      const emberPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(8, 8),
+        new THREE.MeshBasicMaterial({ color: 0x8f3328, side: THREE.DoubleSide })
+      );
+      emberPanel.position.set(0, -6, 0);
+      emberPanel.rotation.x = -Math.PI / 2;
+      envScene.add(emberPanel);
+
+      const tex = pmrem.fromScene(envScene, 0.045).texture;
+      pmrem.dispose();
+      return tex;
+    }
+    scene.environment = buildGalleryEnvironment();
+
+    const camera = new THREE.PerspectiveCamera(
+      isPortrait() ? 52 : 42,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      140
+    );
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.enablePan = false;
+    controls.minDistance = 3.6;
+    controls.maxDistance = 27.0;
+    controls.minPolarAngle = 0.22;
+    controls.maxPolarAngle = Math.PI * 0.486; // Always above the polished basalt floor
+
+    const CAM_PRESETS = {
+      overview: {
+        pos: new THREE.Vector3(0.9, 6.6, 17.8),
+        target: new THREE.Vector3(0.0, 5.4, 0.0),
+        posMobile: new THREE.Vector3(1.1, 6.8, 22.8),
+        targetMobile: new THREE.Vector3(0.0, 5.4, 0.0)
+      },
+      summit: {
+        pos: new THREE.Vector3(-2.6, 10.4, 7.6),
+        target: new THREE.Vector3(-0.35, 9.75, -0.35),
+        posMobile: new THREE.Vector3(-2.8, 10.6, 9.6),
+        targetMobile: new THREE.Vector3(-0.3, 9.7, -0.3)
+      },
+      shards: {
+        pos: new THREE.Vector3(4.2, 1.95, 6.4),
+        target: new THREE.Vector3(0.25, 1.55, 0.2),
+        posMobile: new THREE.Vector3(4.8, 2.2, 8.2),
+        targetMobile: new THREE.Vector3(0.2, 1.55, 0.2)
+      }
+    };
+
+    const startPreset = CAM_PRESETS.overview;
+    camera.position.copy(isPortrait() ? startPreset.posMobile : startPreset.pos);
+    controls.target.copy(isPortrait() ? startPreset.targetMobile : startPreset.target);
+    controls.update();
+
+    // Post-Processing: EffectComposer + RenderPass + Restrained UnrealBloomPass + OutputPass
+    // IMPORTANT: Add all passes BEFORE composer.setPixelRatio/setSize, and NEVER call
+    // bloomPass.setSize(w, h) separately with unscaled CSS pixels (composer.setSize handles DPR!).
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const initDpr = getDPR();
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(
+        Math.floor(window.innerWidth * initDpr),
+        Math.floor(window.innerHeight * initDpr)
+      ),
+      0.22, // restrained strength
+      0.42, // soft radius
+      0.85  // high threshold: only bright highlights, luminous cracks & summit inlays bloom
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    composer.setPixelRatio(initDpr);
+    composer.setSize(window.innerWidth, window.innerHeight);
+
+    let camAnim = null;
+    controls.addEventListener('start', () => { camAnim = null; });
+
+    function moveCameraTo(key) {
+      const p = CAM_PRESETS[key];
+      if (!p) return;
+      camAnim = {
+        startPos: camera.position.clone(),
+        startTarget: controls.target.clone(),
+        goalPos: (isPortrait() ? p.posMobile : p.pos).clone(),
+        goalTarget: (isPortrait() ? p.targetMobile : p.target).clone(),
+        t: 0,
+        duration: 1.2
+      };
+    }
+
+    // =========================================================================
+    // 3. GALLERY VOID DOME, BASALT MIRROR FLOOR & VOID FISSURE CHASM
+    // =========================================================================
+    // Atmospheric Void Dome Shader (prevents flat dead-black backdrop)
+    const domeUniforms = {
+      uTopColor: { value: new THREE.Color(0x1f2834) },
+      uMidColor: { value: new THREE.Color(0x141a22) },
+      uBotColor: { value: new THREE.Color(0x1b2029) },
+      uGlowColor: { value: new THREE.Color(0x3a4858) }
+    };
+    const voidDome = new THREE.Mesh(
+      new THREE.SphereGeometry(68, 32, 24),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: domeUniforms,
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uTopColor;
+          uniform vec3 uMidColor;
+          uniform vec3 uBotColor;
+          uniform vec3 uGlowColor;
+          varying vec3 vWorldPos;
+          void main() {
+            vec3 d = normalize(vWorldPos);
+            float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+            vec3 col = mix(uBotColor, uMidColor, smoothstep(0.15, 0.52, h));
+            col = mix(col, uTopColor, smoothstep(0.52, 0.92, h));
+            // Subtle architectural zenith gallery skylight halo
+            float zenith = pow(max(d.y, 0.0), 4.0);
+            col += uGlowColor * zenith * 0.42;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      })
+    );
+    scene.add(voidDome);
+
+    // Honed Matte-Polished Dark Basalt Gallery Floor
+    const basaltPBR = createBasaltFloorPBR();
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: basaltPBR.map,
+      roughnessMap: basaltPBR.roughnessMap,
+      bumpMap: basaltPBR.bumpMap,
+      bumpScale: 0.02,
+      roughness: 0.32,
+      metalness: 0.16,
+      envMapIntensity: 1.15
+    });
+    const floorMesh = new THREE.Mesh(new THREE.CircleGeometry(46, 72), floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.y = 0;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    // Recessed Void Fissure Crack Decal beneath the shattered impact zone
+    function createFloorFissureTexture() {
+      const S = 512;
+      const c = document.createElement('canvas');
+      c.width = c.height = S;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, S, S);
+      const rand = seededRandom(404);
+      const cx = S / 2, cy = S / 2;
+
+      // Subtle central abyssal glow
+      const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, S * 0.42);
+      glow.addColorStop(0, 'rgba(255, 118, 78, 0.55)');
+      glow.addColorStop(0.28, 'rgba(186, 58, 38, 0.24)');
+      glow.addColorStop(0.7, 'rgba(90, 24, 18, 0.04)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, S, S);
+
+      // Radiating jagged tectonic fissure cracks
+      const rays = 9;
+      for (let i = 0; i < rays; i++) {
+        const baseAng = (i / rays) * Math.PI * 2 + (rand() - 0.5) * 0.38;
+        let px = cx, py = cy;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        const steps = 11;
+        for (let s = 1; s <= steps; s++) {
+          const dist = (s / steps) * (S * 0.44) * (0.65 + rand() * 0.35);
+          const jitter = (rand() - 0.5) * 0.22;
+          px = cx + Math.cos(baseAng + jitter) * dist;
+          py = cy + Math.sin(baseAng + jitter) * dist;
+          ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = 'rgba(255, 148, 108, 0.85)';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 224, 194, 0.95)';
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const fissureMat = new THREE.MeshBasicMaterial({
+      map: createFloorFissureTexture(),
+      color: new THREE.Color(0xc85a46),
+      transparent: true,
+      opacity: 0.58,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const fissureDisc = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 8.6), fissureMat);
+    fissureDisc.rotation.x = -Math.PI / 2;
+    fissureDisc.position.set(0.1, 0.012, 0.25);
+    scene.add(fissureDisc);
+
+    // Subtle soft specular light pool on the honed basalt floor under the God Rays
+    const poolTex = createSoftParticleTexture();
+    const floorPoolMat = new THREE.MeshBasicMaterial({
+      map: poolTex,
+      color: new THREE.Color(0xdbe4ef),
+      transparent: true,
+      opacity: 0.16,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const floorPool = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 11.5), floorPoolMat);
+    floorPool.rotation.x = -Math.PI / 2;
+    floorPool.position.set(0.2, 0.015, 0.1);
+    scene.add(floorPool);
+
+    // Architectural Background Gallery Monolith Piers (subtle modernist museum scale)
+    const pierMat = new THREE.MeshStandardMaterial({
+      color: 0x252c36,
+      roughness: 0.72,
+      metalness: 0.18
+    });
+    const pierGroup = new THREE.Group();
+    const pierSpecs = [
+      [-10.5, 9.5, -11.5, 1.35, 19, 1.35],
+      [10.8, 9.5, -11.5, 1.35, 19, 1.35],
+      [-16.0, 9.5, -5.5, 1.2, 19, 1.2],
+      [16.2, 9.5, -5.5, 1.2, 19, 1.2],
+      [0.0, 14.8, -12.0, 22.8, 0.85, 1.2]
+    ];
+    for (const [x, y, z, sx, sy, sz] of pierSpecs) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), pierMat);
+      m.position.set(x, y, z);
+      m.receiveShadow = true;
+      pierGroup.add(m);
+    }
+    scene.add(pierGroup);
+
+    // =========================================================================
+    // 4. ANTI-DEAD-BLACK MUSEUM LIGHTING RIG
+    // =========================================================================
+    // Cool slate-cyan Hemisphere fill guarantees crisp contours everywhere (zero dead black)
+    const hemiLight = new THREE.HemisphereLight(0x88a5bf, 0x3b4450, 1.18);
+    scene.add(hemiLight);
+
+    // Primary Gallery Key Spot/Directional Light from upper front-right
+    const keyLight = new THREE.DirectionalLight(0xf6efe2, 2.15);
+    keyLight.position.set(7.5, 18.5, 11.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 36;
+    const dCam = 11.5;
+    keyLight.shadow.camera.left = -dCam;
+    keyLight.shadow.camera.right = dCam;
+    keyLight.shadow.camera.top = dCam + 3;
+    keyLight.shadow.camera.bottom = -dCam;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    // Contour / Rim Light from rear-left to carve silhouettes against the gallery void
+    const rimLight = new THREE.DirectionalLight(0x8cb8da, 1.45);
+    rimLight.position.set(-10.0, 11.0, -9.5);
+    scene.add(rimLight);
+
+    // Front soft gallery fill so dark rusted-iron slabs remain clearly legible
+    const frontFill = new THREE.DirectionalLight(0xc2d0de, 0.72);
+    frontFill.position.set(-4.5, 4.5, 13.0);
+    scene.add(frontFill);
+
+    // Pivot Fracture Accent PointLight (illuminates the transition zone where order breaks)
+    const pivotLight = new THREE.PointLight(0xffe7c8, 18, 16, 1.65);
+    pivotLight.position.set(0.8, 6.2, 2.2);
+    scene.add(pivotLight);
+
+    // Abyssal Floor Underglow PointLight (casts upward glow onto tumbling shards)
+    const abyssLight = new THREE.PointLight(0xd4523b, 12, 12, 1.7);
+    abyssLight.position.set(0.15, 0.75, 0.65);
+    scene.add(abyssLight);
+
+    // =========================================================================
+    // 5. HERO SCULPTURE: 3D ZIGZAG TEXT STAIRCASE ("KAWIN/KASIH -> WINKA/SIHKA")
+    // =========================================================================
+    const sculptureGroup = new THREE.Group();
+    scene.add(sculptureGroup);
+
+    const edgePBR = {
+      bronze: createEdgePBR('bronze'),
+      limestone: createEdgePBR('limestone'),
+      rust: createEdgePBR('rust')
+    };
+
+    const edgeMaterials = {
+      bronze: new THREE.MeshStandardMaterial({
+        map: edgePBR.bronze.map,
+        roughnessMap: edgePBR.bronze.roughnessMap,
+        roughness: 0.36,
+        metalness: 0.76,
+        envMapIntensity: 1.1
+      }),
+      limestone: new THREE.MeshStandardMaterial({
+        map: edgePBR.limestone.map,
+        roughnessMap: edgePBR.limestone.roughnessMap,
+        roughness: 0.78,
+        metalness: 0.08,
+        envMapIntensity: 0.75
+      }),
+      rust: new THREE.MeshStandardMaterial({
+        map: edgePBR.rust.map,
+        roughnessMap: edgePBR.rust.roughnessMap,
+        roughness: 0.68,
+        metalness: 0.42,
+        envMapIntensity: 0.9
+      })
+    };
+
+    const trimGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xd9b87c,
+      roughness: 0.28,
+      metalness: 0.88,
+      emissive: new THREE.Color(0x523f22),
+      emissiveIntensity: 0.35
+    });
+    const trimEmberMat = new THREE.MeshStandardMaterial({
+      color: 0x8f3a2c,
+      roughness: 0.48,
+      metalness: 0.56,
+      emissive: new THREE.Color(0xb83b24),
+      emissiveIntensity: 0.45
+    });
+
+    const animatedSlabs = [];
+    const glowFaceMaterials = []; // face mats whose emissive intensity responds to Crimson Collapse
+
+    // Helper: Creates a solid 3D typographic monolith slab with crisp readable front (+Z) & back (-Z) faces
+    // BoxGeometry face material order: [0:+X, 1:-X, 2:+Y, 3:-Y, 4:+Z (front), 5:-Z (back)]
+    // Both +Z and -Z UVs in Three.js BoxGeometry map u: 0->1 left-to-right when viewed directly from that side!
+    function createTextSlab(opts) {
+      const {
+        word,
+        style,
+        width = 2.65,
+        height = 0.78,
+        depth = 0.24,
+        weathering = 0,
+        seed = 1,
+        zone = 'order'
+      } = opts;
+
+      const group = new THREE.Group();
+      const tex = createTypographicSlabTextures(word, style, weathering, seed);
+
+      const faceMat = new THREE.MeshStandardMaterial({
+        map: tex.map,
+        emissive: new THREE.Color(style === 'rust' ? 0xe05a3e : 0xf4dfb8),
+        emissiveMap: tex.emissiveMap,
+        emissiveIntensity: style === 'rust' ? 0.65 + weathering * 0.45 : (weathering < 0.2 ? 0.72 : 0.38),
+        bumpMap: tex.bumpMap,
+        bumpScale: 0.018,
+        roughness: style === 'bronze' ? 0.38 : (style === 'limestone' ? 0.74 : 0.66),
+        metalness: style === 'bronze' ? 0.68 : (style === 'limestone' ? 0.08 : 0.36),
+        envMapIntensity: 1.05
+      });
+
+      glowFaceMaterials.push({
+        mat: faceMat,
+        style,
+        weathering,
+        zone,
+        baseIntensity: faceMat.emissiveIntensity
+      });
+
+      const sideMat = edgeMaterials[style];
+      const materials = [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat];
+      const boxGeo = new THREE.BoxGeometry(width, height, depth);
+      const slabMesh = new THREE.Mesh(boxGeo, materials);
+      slabMesh.castShadow = true;
+      slabMesh.receiveShadow = true;
+      group.add(slabMesh);
+
+      // Fine sculptural top/bottom architectural metal rail (no z-fighting: sits cleanly proud of edges)
+      const railMat = (style === 'rust' || weathering > 0.55) ? trimEmberMat : trimGoldMat;
+      const railGeo = new THREE.BoxGeometry(width + 0.03, 0.028, depth + 0.03);
+      const topRail = new THREE.Mesh(railGeo, railMat);
+      topRail.position.y = height * 0.5 + 0.015;
+      group.add(topRail);
+
+      const botRail = new THREE.Mesh(railGeo, railMat);
+      botRail.position.y = -height * 0.5 - 0.015;
+      group.add(botRail);
+
+      return group;
+    }
+
+    // Build the monumental descending Zigzag Staircase Choreography
+    // 1) Summit Pair (Order & Harmony): calm side-by-side luminous `kawin` & `kasih`
+    // 2) Upper Zigzag Descent (Rightward): steady `kawin` & `kasih` steps
+    // 3) Mid-Air Fracture Pivot (Illuminated by God Rays): split syllables `ka | win` & `sih | ka`
+    // 4) Lower Steep Inverted Cascade (Leftward -> Rightward): tilted, spaced `winka` & `sihka` in rusted iron
+    // 5) Final Solitary Falling Syllable `ku` above the shattered floor shards
+    const STAIR_STEPS = [
+      // --- SUMMIT ORIGIN (harmonious parallel pair, y = 10.45) ---
+      { word: 'kawin', style: 'bronze',    pos: [-1.72, 10.45, -0.35], rot: [0.00,  0.04,  0.00], w: 2.75, h: 0.80, d: 0.28, weath: 0.00, zone: 'summit' },
+      { word: 'kasih', style: 'limestone', pos: [ 1.42, 10.45, -0.35], rot: [0.00, -0.04,  0.00], w: 2.75, h: 0.80, d: 0.28, weath: 0.00, zone: 'summit' },
+
+      // --- UPPER ORDERLY ZIGZAG (stepping rightward & gently down) ---
+      { word: 'kawin', style: 'limestone', pos: [-2.15,  9.35, -0.10], rot: [0.02,  0.10, -0.02], w: 2.60, h: 0.74, d: 0.25, weath: 0.08, zone: 'order' },
+      { word: 'kasih', style: 'bronze',    pos: [-0.85,  8.45,  0.15], rot: [0.03,  0.14, -0.04], w: 2.60, h: 0.74, d: 0.25, weath: 0.14, zone: 'order' },
+      { word: 'kawin', style: 'bronze',    pos: [ 0.62,  7.60,  0.30], rot: [0.05,  0.16, -0.07], w: 2.58, h: 0.72, d: 0.24, weath: 0.24, zone: 'order' },
+      { word: 'kasih', style: 'limestone', pos: [ 2.05,  6.78,  0.22], rot: [0.08,  0.12, -0.11], w: 2.55, h: 0.70, d: 0.23, weath: 0.34, zone: 'pivot' },
+
+      // --- FRACTURE PIVOT (Syllables shearing apart right in the volumetric light beams!) ---
+      { word: 'ka',    style: 'bronze',    pos: [ 2.38,  5.90,  0.08], rot: [0.10, -0.12, -0.17], w: 1.32, h: 0.68, d: 0.22, weath: 0.48, zone: 'pivot' },
+      { word: 'win',   style: 'rust',      pos: [ 3.72,  5.58, -0.18], rot: [0.14, -0.22, -0.25], w: 1.56, h: 0.68, d: 0.22, weath: 0.62, zone: 'pivot' },
+
+      // --- INVERSION CASCADE (Reversing leftward, steeper, wider spacing, tilting into `winka` & `sihka`) ---
+      { word: 'winka', style: 'rust',      pos: [ 1.35,  4.88, -0.12], rot: [0.14, -0.18,  0.16], w: 2.72, h: 0.72, d: 0.22, weath: 0.68, zone: 'invert' },
+      { word: 'sihka', style: 'bronze',    pos: [-0.42,  4.08,  0.28], rot: [0.18, -0.24,  0.22], w: 2.76, h: 0.70, d: 0.21, weath: 0.74, zone: 'invert' },
+      { word: 'winka', style: 'rust',      pos: [-2.25,  3.25,  0.52], rot: [0.22, -0.15,  0.27], w: 2.86, h: 0.68, d: 0.20, weath: 0.84, zone: 'invert' },
+
+      // --- SECOND SPLIT & PLUNGE (Rightward shear into abyss) ---
+      { word: 'sih',   style: 'rust',      pos: [-1.35,  2.38,  0.15], rot: [0.24,  0.20, -0.28], w: 1.52, h: 0.64, d: 0.19, weath: 0.88, zone: 'collapse' },
+      { word: 'ka',    style: 'limestone', pos: [ 0.28,  2.04, -0.22], rot: [0.28,  0.28, -0.34], w: 1.28, h: 0.62, d: 0.19, weath: 0.86, zone: 'collapse' },
+      { word: 'sihka', style: 'rust',      pos: [ 1.98,  1.42,  0.34], rot: [0.32,  0.22, -0.32], w: 2.95, h: 0.66, d: 0.19, weath: 0.96, zone: 'collapse' },
+      { word: 'ku',    style: 'rust',      pos: [ 0.15,  0.86,  0.92], rot: [0.38, -0.26,  0.42], w: 1.24, h: 0.58, d: 0.18, weath: 1.00, zone: 'collapse' }
+    ];
+
+    STAIR_STEPS.forEach((step, idx) => {
+      const slab = createTextSlab({
+        word: step.word,
+        style: step.style,
+        width: step.w,
+        height: step.h,
+        depth: step.d,
+        weathering: step.weath,
+        seed: idx + 11,
+        zone: step.zone
+      });
+      slab.position.set(...step.pos);
+      slab.rotation.set(...step.rot);
+      sculptureGroup.add(slab);
+
+      animatedSlabs.push({
+        mesh: slab,
+        basePos: new THREE.Vector3(...step.pos),
+        baseRot: new THREE.Euler(...step.rot),
+        phase: idx * 0.62,
+        amp: step.zone === 'summit' ? 0.025 : (step.zone === 'order' ? 0.045 : 0.075 + step.weath * 0.06),
+        rotAmp: step.zone === 'summit' ? 0.004 : 0.014 + step.weath * 0.028,
+        zone: step.zone
+      });
+    });
+
+    // Delicate luminous tension bar linking the harmonious summit `kawin` & `kasih`
+    const summitLink = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.032, 0.05),
+      new THREE.MeshStandardMaterial({
+        color: 0xf2dfc0,
+        emissive: new THREE.Color(0xf6dfb8),
+        emissiveIntensity: 1.25,
+        roughness: 0.2,
+        metalness: 0.8
+      })
+    );
+    summitLink.position.set(-0.15, 10.45, -0.35);
+    sculptureGroup.add(summitLink);
+
+    // Subtle vertical architectural steel suspension cables rising into the gallery void
+    // (intact at the summit, snapping/fraying halfway down to reinforce the collapse metaphor)
+    const cableMat = new THREE.MeshBasicMaterial({
+      color: 0x9aa9b8,
+      transparent: true,
+      opacity: 0.24
+    });
+    const cablePositions = [
+      [-2.85, 10.85, -0.35, 9.5],
+      [-0.55, 10.85, -0.35, 9.5],
+      [ 0.25, 10.85, -0.35, 9.5],
+      [ 2.55, 10.85, -0.35, 9.5],
+      [ 2.05,  7.15,  0.22, 13.0],
+      [-2.15,  9.72, -0.10, 10.5]
+    ];
+    cablePositions.forEach(([x, yBottom, z, len]) => {
+      const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, len, 6), cableMat);
+      wire.position.set(x, yBottom + len / 2, z);
+      sculptureGroup.add(wire);
+    });
+
+    // =========================================================================
+    // 6. SHATTERED WEIGHTLESS LETTER FRAGMENTS & SPLINTERS AT THE BASE
+    // =========================================================================
+    const shardGroup = new THREE.Group();
+    scene.add(shardGroup);
+
+    const floatingShards = [];
+    const shardRand = seededRandom(1971);
+    const GLYPHS = ['w', 'i', 'n', 'k', 'a', 's', 'h', 'ka', 'wi', 'si', 'ku', 'k', 'a', 'n', 'h'];
+    const SHARD_STYLES = ['rust', 'rust', 'bronze', 'limestone'];
+
+    // 26 floating weightless letter fragments hovering & slowly tumbling near the bottom collapse zone
+    for (let i = 0; i < 26; i++) {
+      const glyph = GLYPHS[i % GLYPHS.length];
+      const style = SHARD_STYLES[i % SHARD_STYLES.length];
+      const tex = createShardGlyphTexture(glyph, style, i + 7);
+      const sz = 0.26 + shardRand() * 0.34;
+      const thick = 0.05 + shardRand() * 0.07;
+
+      const fMat = new THREE.MeshStandardMaterial({
+        map: tex.map,
+        emissive: new THREE.Color(style === 'rust' ? 0xd95638 : 0xe5cca0),
+        emissiveMap: tex.emissiveMap,
+        emissiveIntensity: style === 'rust' ? 0.72 : 0.42,
+        roughness: style === 'bronze' ? 0.42 : 0.68,
+        metalness: style === 'bronze' ? 0.65 : (style === 'rust' ? 0.42 : 0.1)
+      });
+      glowFaceMaterials.push({
+        mat: fMat,
+        style,
+        weathering: 0.92,
+        zone: 'shards',
+        baseIntensity: fMat.emissiveIntensity
+      });
+
+      const sMat = edgeMaterials[style];
+      const shardMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(sz, sz * (0.85 + shardRand() * 0.3), thick),
+        [sMat, sMat, sMat, sMat, fMat, fMat]
+      );
+      shardMesh.castShadow = true;
+      shardMesh.receiveShadow = true;
+
+      const angle = (i / 26) * Math.PI * 2 + (shardRand() - 0.5) * 0.45;
+      const radius = 0.9 + shardRand() * 4.4;
+      const yPos = 0.32 + shardRand() * 2.55;
+      const px = Math.cos(angle) * radius;
+      const pz = Math.sin(angle) * radius * 0.85 + 0.25;
+
+      shardMesh.position.set(px, yPos, pz);
+      shardMesh.rotation.set(
+        (shardRand() - 0.5) * 1.4,
+        (shardRand() - 0.5) * 2.2,
+        (shardRand() - 0.5) * 1.2
+      );
+      shardGroup.add(shardMesh);
+
+      floatingShards.push({
+        mesh: shardMesh,
+        basePos: new THREE.Vector3(px, yPos, pz),
+        rotSpeed: new THREE.Vector3(
+          (shardRand() - 0.5) * 0.24,
+          (shardRand() - 0.5) * 0.32,
+          (shardRand() - 0.5) * 0.20
+        ),
+        phase: shardRand() * Math.PI * 2,
+        floatAmp: 0.08 + shardRand() * 0.14
+      });
+    }
+
+    // 28 angular architectural stone & iron splinters scattered/embedded on the basalt floor
+    const splinterGeo = new THREE.OctahedronGeometry(1, 0);
+    for (let i = 0; i < 28; i++) {
+      const style = SHARD_STYLES[i % SHARD_STYLES.length];
+      const m = new THREE.Mesh(splinterGeo, edgeMaterials[style]);
+      const angle = shardRand() * Math.PI * 2;
+      const radius = 0.45 + shardRand() * 5.6;
+      const sx = 0.08 + shardRand() * 0.24;
+      const sy = 0.05 + shardRand() * 0.16;
+      const sz = 0.12 + shardRand() * 0.34;
+      m.scale.set(sx, sy, sz);
+      m.position.set(
+        Math.cos(angle) * radius,
+        sy * 0.45,
+        Math.sin(angle) * radius * 0.9 + 0.15
+      );
+      m.rotation.set(shardRand() * Math.PI, shardRand() * Math.PI, shardRand() * Math.PI);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      shardGroup.add(m);
+    }
+
+    // =========================================================================
+    // 7. VOLUMETRIC GOD RAYS (SOFT ARCHITECTURAL LIGHT BEAMS)
+    // =========================================================================
+    const rayUniforms = {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color(0xebe4d4) },
+      uOpacity: { value: 0.135 }
+    };
+
+    function createGodRayMesh(topR, botR, height) {
+      const geo = new THREE.CylinderGeometry(topR, botR, height, 32, 1, true);
+      const mat = new THREE.ShaderMaterial({
+        uniforms: rayUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vUv = uv;
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uColor;
+          uniform float uOpacity;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            // Soft Fresnel edge fade so cylinder edges vanish cleanly
+            float edge = pow(abs(dot(normalize(vNormal), normalize(vViewDir))), 1.85);
+            // Smooth vertical attenuation (brightest near source, soft fade at floor & top cap)
+            float vFade = smoothstep(0.0, 0.24, vUv.y) * smoothstep(1.0, 0.62, vUv.y);
+            // Gentle atmospheric shimmer streaks
+            float streak = 0.84 + 0.16 * sin(vUv.x * 18.84 + uTime * 0.22) * sin(vUv.y * 6.0 - uTime * 0.18);
+            float alpha = edge * vFade * streak * uOpacity;
+            gl_FragColor = vec4(uColor, alpha);
+          }
+        `
+      });
+      return new THREE.Mesh(geo, mat);
+    }
+
+    const godRaysGroup = new THREE.Group();
+    scene.add(godRaysGroup);
+
+    // 4 carefully choreographed beams converging on the staircase pivot & origin
+    const rayConfigs = [
+      // Main overhead beam spotlighting the fracture pivot (`ka | win` -> `winka`)
+      { topR: 0.9, botR: 3.4, h: 19.5, pos: [1.6, 8.8, -0.4], rot: [0.06, 0.0, 0.17] },
+      // Secondary beam grazing the calm summit (`kawin` / `kasih`)
+      { topR: 0.75, botR: 2.8, h: 17.5, pos: [-1.4, 9.8, -0.6], rot: [-0.05, 0.0, -0.14] },
+      // Side-rear dramatic cross beam cutting across the inverted lower slabs
+      { topR: 0.65, botR: 2.9, h: 18.0, pos: [-2.8, 7.6, -2.1], rot: [0.16, 0.0, -0.28] },
+      // Subtle counter-beam illuminating the bottom shatter chasm
+      { topR: 0.6, botR: 2.6, h: 16.5, pos: [2.4, 6.8, -1.8], rot: [0.14, 0.0, 0.24] }
+    ];
+    rayConfigs.forEach(cfg => {
+      const beam = createGodRayMesh(cfg.topR, cfg.botR, cfg.h);
+      beam.position.set(...cfg.pos);
+      beam.rotation.set(...cfg.rot);
+      godRaysGroup.add(beam);
+    });
+
+    // =========================================================================
+    // 8. FLOATING GOLD & DARK-CRIMSON DUST / EMBER PARTICLES
+    // =========================================================================
+    function createDustCloud(count, colorHex, yMin, yMax, spread, sizeVal, seed) {
+      const rand = seededRandom(seed);
+      const positions = new Float32Array(count * 3);
+      const speeds = new Float32Array(count);
+      const phases = new Float32Array(count);
+
+      for (let i = 0; i < count; i++) {
+        const ang = rand() * Math.PI * 2;
+        const rad = Math.pow(rand(), 0.7) * spread;
+        positions[i * 3] = Math.cos(ang) * rad;
+        positions[i * 3 + 1] = yMin + rand() * (yMax - yMin);
+        positions[i * 3 + 2] = Math.sin(ang) * rad;
+        speeds[i] = 0.08 + rand() * 0.22;
+        phases[i] = rand() * Math.PI * 2;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+      const mat = new THREE.PointsMaterial({
+        map: poolTex,
+        color: new THREE.Color(colorHex),
+        size: sizeVal,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        sizeAttenuation: true
+      });
+
+      const pts = new THREE.Points(geo, mat);
+      scene.add(pts);
+      return { pts, geo, mat, speeds, phases, yMin, yMax };
+    }
+
+    const goldDust = createDustCloud(240, 0xe8d09e, 0.6, 13.0, 9.0, 0.14, 701);
+    const crimsonDust = createDustCloud(190, 0xd8513a, 0.15, 7.8, 7.2, 0.18, 919);
+
+    // =========================================================================
+    // 9. DUAL ATMOSPHERE MODES ("静谧展厅" <-> "崩塌赤暮")
+    // =========================================================================
+    const ATMOSPHERES = {
+      calm: {
+        bg: new THREE.Color(0x141920),
+        fogColor: new THREE.Color(0x161c24),
+        fogDensity: 0.022,
+        domeTop: new THREE.Color(0x212c39),
+        domeMid: new THREE.Color(0x151b23),
+        domeBot: new THREE.Color(0x1a2029),
+        domeGlow: new THREE.Color(0x415368),
+        hemiSky: new THREE.Color(0x88a5bf),
+        hemiGround: new THREE.Color(0x3b4450),
+        hemiInt: 1.18,
+        keyColor: new THREE.Color(0xf6efe2),
+        keyInt: 2.15,
+        rimColor: new THREE.Color(0x8cb8da),
+        rimInt: 1.45,
+        pivotColor: new THREE.Color(0xffe7c8),
+        pivotInt: 18,
+        abyssColor: new THREE.Color(0xd4523b),
+        abyssInt: 12,
+        rayColor: new THREE.Color(0xeee6d6),
+        rayOpacity: 0.135,
+        poolColor: new THREE.Color(0xdbe4ef),
+        poolOpacity: 0.16,
+        fissureColor: new THREE.Color(0xc85a46),
+        fissureOpacity: 0.56,
+        bloomStrength: 0.22,
+        emberBoost: 0.0
+      },
+      crimson: {
+        bg: new THREE.Color(0x231213),
+        fogColor: new THREE.Color(0x2b1515),
+        fogDensity: 0.026,
+        domeTop: new THREE.Color(0x421d19),
+        domeMid: new THREE.Color(0x261213),
+        domeBot: new THREE.Color(0x1e0e10),
+        domeGlow: new THREE.Color(0x8c3c28),
+        hemiSky: new THREE.Color(0xb87664),
+        hemiGround: new THREE.Color(0x4a2620),
+        hemiInt: 1.24,
+        keyColor: new THREE.Color(0xffb886),
+        keyInt: 2.25,
+        rimColor: new THREE.Color(0xe85a3a),
+        rimInt: 1.75,
+        pivotColor: new THREE.Color(0xff7e4a),
+        pivotInt: 24,
+        abyssColor: new THREE.Color(0xff4228),
+        abyssInt: 22,
+        rayColor: new THREE.Color(0xf09362),
+        rayOpacity: 0.165,
+        poolColor: new THREE.Color(0xe57a52),
+        poolOpacity: 0.22,
+        fissureColor: new THREE.Color(0xff5a38),
+        fissureOpacity: 0.88,
+        bloomStrength: 0.26,
+        emberBoost: 1.0
+      }
+    };
+
+    let modeBlend = 0.0;       // 0 = calm, 1 = crimson
+    let targetModeBlend = 0.0;
+
+    function applyAtmosphere(t) {
+      const a = ATMOSPHERES.calm;
+      const b = ATMOSPHERES.crimson;
+
+      scene.background.lerpColors(a.bg, b.bg, t);
+      scene.fog.color.lerpColors(a.fogColor, b.fogColor, t);
+      scene.fog.density = THREE.MathUtils.lerp(a.fogDensity, b.fogDensity, t);
+
+      domeUniforms.uTopColor.value.lerpColors(a.domeTop, b.domeTop, t);
+      domeUniforms.uMidColor.value.lerpColors(a.domeMid, b.domeMid, t);
+      domeUniforms.uBotColor.value.lerpColors(a.domeBot, b.domeBot, t);
+      domeUniforms.uGlowColor.value.lerpColors(a.domeGlow, b.domeGlow, t);
+
+      hemiLight.color.lerpColors(a.hemiSky, b.hemiSky, t);
+      hemiLight.groundColor.lerpColors(a.hemiGround, b.hemiGround, t);
+      hemiLight.intensity = THREE.MathUtils.lerp(a.hemiInt, b.hemiInt, t);
+
+      keyLight.color.lerpColors(a.keyColor, b.keyColor, t);
+      keyLight.intensity = THREE.MathUtils.lerp(a.keyInt, b.keyInt, t);
+
+      rimLight.color.lerpColors(a.rimColor, b.rimColor, t);
+      rimLight.intensity = THREE.MathUtils.lerp(a.rimInt, b.rimInt, t);
+
+      pivotLight.color.lerpColors(a.pivotColor, b.pivotColor, t);
+      pivotLight.intensity = THREE.MathUtils.lerp(a.pivotInt, b.pivotInt, t);
+
+      abyssLight.color.lerpColors(a.abyssColor, b.abyssColor, t);
+      abyssLight.intensity = THREE.MathUtils.lerp(a.abyssInt, b.abyssInt, t);
+
+      rayUniforms.uColor.value.lerpColors(a.rayColor, b.rayColor, t);
+      rayUniforms.uOpacity.value = THREE.MathUtils.lerp(a.rayOpacity, b.rayOpacity, t);
+
+      floorPoolMat.color.lerpColors(a.poolColor, b.poolColor, t);
+      floorPoolMat.opacity = THREE.MathUtils.lerp(a.poolOpacity, b.poolOpacity, t);
+
+      fissureMat.color.lerpColors(a.fissureColor, b.fissureColor, t);
+      fissureMat.opacity = THREE.MathUtils.lerp(a.fissureOpacity, b.fissureOpacity, t);
+
+      bloomPass.strength = THREE.MathUtils.lerp(a.bloomStrength, b.bloomStrength, t);
+
+      trimEmberMat.emissiveIntensity = 0.45 + t * 0.95;
+      crimsonDust.mat.opacity = 0.65 + t * 0.30;
+
+      // Boost ember edge glow on weathered/inverted slabs in Crimson Collapse mode
+      for (const item of glowFaceMaterials) {
+        if (item.style === 'rust' || item.weathering > 0.35) {
+          item.mat.emissiveIntensity = item.baseIntensity + t * (0.45 + item.weathering * 0.55);
+        } else {
+          item.mat.emissiveIntensity = item.baseIntensity * (1.0 - t * 0.12);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 10. WEB AUDIO GENERATIVE SOUNDSCAPE (CELLO DRONE + STONE KNOCK REVERB)
+    // =========================================================================
+    let audioCtx = null;
+    let masterGain = null;
+    let reverbNode = null;
+    let soundOn = false;
+    let knockTimer = null;
+
+    function createGalleryImpulse(ctx, seconds = 3.4, decay = 2.6) {
+      const rate = ctx.sampleRate;
+      const len = Math.floor(rate * seconds);
+      const buf = ctx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          const env = Math.pow(1 - i / len, decay);
+          data[i] = (Math.random() * 2 - 1) * env * 0.5;
+        }
+      }
+      return buf;
+    }
+
+    function initAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      masterGain.connect(audioCtx.destination);
+
+      // Resonant stone-hall convolution reverb
+      reverbNode = audioCtx.createConvolver();
+      reverbNode.buffer = createGalleryImpulse(audioCtx, 3.6, 2.7);
+      const wetGain = audioCtx.createGain();
+      wetGain.gain.value = 0.68;
+      reverbNode.connect(wetGain);
+      wetGain.connect(masterGain);
+
+      // Deep bowed cello / low ambient drone (D2 = 73.42 Hz, A2 = 110 Hz, F3 = 174.61 Hz)
+      const droneBus = audioCtx.createGain();
+      droneBus.gain.value = 0.22;
+
+      const droneLP = audioCtx.createBiquadFilter();
+      droneLP.type = 'lowpass';
+      droneLP.frequency.value = 260;
+      droneLP.Q.value = 1.6;
+
+      droneBus.connect(droneLP);
+      droneLP.connect(masterGain);
+      droneLP.connect(reverbNode);
+
+      // Slow breath LFO modulating cello filter warmth
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.085;
+      lfoGain.gain.value = 95;
+      lfo.connect(lfoGain);
+      lfoGain.connect(droneLP.frequency);
+      lfo.start();
+
+      const voices = [
+        { freq: 73.42, type: 'sawtooth', gain: 0.34, detune: -4 },
+        { freq: 73.42, type: 'triangle', gain: 0.36, detune: 5 },
+        { freq: 110.00, type: 'sawtooth', gain: 0.16, detune: -3 },
+        { freq: 146.83, type: 'sine',     gain: 0.14, detune: 2 }
+      ];
+      voices.forEach(v => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = v.type;
+        osc.frequency.value = v.freq;
+        osc.detune.value = v.detune;
+        g.gain.value = v.gain;
+        osc.connect(g);
+        g.connect(droneBus);
+        osc.start();
+      });
+    }
+
+    // Restrained acoustic basalt stone knock with gallery echo
+    function triggerStoneKnock(pitchScale = 1.0) {
+      if (!audioCtx || !soundOn || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+
+      // Short filtered mineral click
+      const noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.045), audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.22));
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuf;
+
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = (420 + Math.random() * 260) * pitchScale;
+      bp.Q.value = 6.5;
+
+      const nGain = audioCtx.createGain();
+      nGain.gain.setValueAtTime(0.14, now);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(masterGain);
+      nGain.connect(reverbNode);
+      noise.start(now);
+
+      // Subtle resonant stone/bronze modal ring
+      const osc = audioCtx.createOscillator();
+      const oGain = audioCtx.createGain();
+      osc.type = 'triangle';
+      const baseF = (185 + Math.random() * 140) * pitchScale;
+      osc.frequency.setValueAtTime(baseF, now);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 0.94, now + 0.35);
+
+      oGain.gain.setValueAtTime(0.055, now);
+      oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+
+      osc.connect(oGain);
+      oGain.connect(reverbNode);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    }
+
+    function scheduleNextKnock() {
+      if (knockTimer) clearTimeout(knockTimer);
+      if (!soundOn) return;
+      const delay = 4200 + Math.random() * 5200;
+      knockTimer = setTimeout(() => {
+        if (soundOn) {
+          triggerStoneKnock(targetModeBlend > 0.5 ? 0.85 : 1.05);
+          scheduleNextKnock();
+        }
+      }, delay);
+    }
+
+    function toggleSound() {
+      initAudio();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      soundOn = !soundOn;
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime(soundOn ? 0.45 : 0.0001, now, 0.35);
+
+      const btn = document.getElementById('btn-sound');
+      const lbl = document.getElementById('sound-label');
+      btn.classList.toggle('active', soundOn);
+      btn.setAttribute('aria-pressed', String(soundOn));
+      lbl.textContent = soundOn ? '声音开' : '声音关';
+
+      if (soundOn) {
+        triggerStoneKnock(1.1);
+        scheduleNextKnock();
+        showToast('展厅低音长鸣与石叩回响已开启');
+      } else {
+        if (knockTimer) clearTimeout(knockTimer);
+        showToast('声音已关闭');
+      }
+    }
+
+    // =========================================================================
+    // 11. UI INTERACTIONS, GLOSSARY & STUDY CARD
+    // =========================================================================
+    const GLOSSARY = {
+      kawin: {
+        term: 'kawin',
+        meaning: '结婚 / 结合',
+        note: '印尼语中表示“成婚、结合”的日常词。在雕塑顶端的正序起点，kawin 端正稳固，象征传统秩序与人伦契约的完整形态。'
+      },
+      kasih: {
+        term: 'kasih',
+        meaning: '爱 / 情谊 / 怜惜',
+        note: '意为深沉的爱意与温情。原诗中与 kawin 对照出现——当婚姻失去情感内核，爱与结合便一同陷入失序的回旋。'
+      },
+      'winka-sihka': {
+        term: 'winka / sihka',
+        meaning: '音节倒置 / 语义异化',
+        note: '并非印尼语既有词汇，而是将 ka-win 与 ka-sih 强行倒序拼写而成的陌生“反词”。词形仍在，意义却已抽空、翻覆、异化，直观呈现关系崩塌后的荒诞感。'
+      },
+      tragedi: {
+        term: 'Tragedi',
+        meaning: '悲剧',
+        note: '全诗唯一带有明确抒情定调的标题词。诗人不再用冗长句子控诉不幸，而是让词语自身的断裂、坠落与解体直接上演一场语言的“悲剧”。'
+      },
+      mantra: {
+        term: 'Puisi Mantra',
+        meaning: '咒语派诗歌',
+        note: '苏塔尔吉在 1973 年《诗歌信条》（Kredo Puisi）中提出的核心诗学：将词语从日常语义的束缚中彻底解放，让词回归声音、节奏与视觉形体本身的咒语力量。'
+      }
+    };
+
+    const studyCard = document.getElementById('study-card');
+    const btnStudy = document.getElementById('btn-study');
+    const btnCloseCard = document.getElementById('btn-close-card');
+    const btnSound = document.getElementById('btn-sound');
+    const btnPure = document.getElementById('btn-pure');
+    const btnExitPure = document.getElementById('btn-exit-pure');
+    const glossPanel = document.getElementById('gloss-panel');
+    const glossTerm = document.getElementById('gloss-term');
+    const glossMeaning = document.getElementById('gloss-meaning');
+    const glossNote = document.getElementById('gloss-note');
+    const btnCloseGloss = document.getElementById('btn-close-gloss');
+    const toastPill = document.getElementById('toast-pill');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastPill.textContent = msg;
+      toastPill.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastPill.classList.remove('show'), 2200);
+    }
+
+    function setStudyOpen(open) {
+      studyCard.classList.toggle('open', open);
+      btnStudy.classList.toggle('active', open);
+      btnStudy.setAttribute('aria-expanded', String(open));
+    }
+
+    btnStudy.addEventListener('click', () => {
+      setStudyOpen(!studyCard.classList.contains('open'));
+    });
+    btnCloseCard.addEventListener('click', () => setStudyOpen(false));
+    btnSound.addEventListener('click', toggleSound);
+
+    function setPureMode(on) {
+      document.body.classList.toggle('pure-mode', on);
+      if (on) {
+        setStudyOpen(false);
+        showToast('已进入纯净视角（按 H 键或右上角恢复）');
+      }
+    }
+    btnPure.addEventListener('click', () => setPureMode(true));
+    btnExitPure.addEventListener('click', () => setPureMode(false));
+
+    // Glossary chip click handlers
+    const vocabChips = Array.from(document.querySelectorAll('.vocab-chip'));
+    vocabChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        const key = chip.dataset.term;
+        const entry = GLOSSARY[key];
+        if (!entry) return;
+        vocabChips.forEach(c => c.classList.toggle('selected', c === chip));
+        glossTerm.textContent = entry.term;
+        glossMeaning.textContent = entry.meaning;
+        glossNote.textContent = entry.note;
+        glossPanel.classList.add('visible');
+        triggerStoneKnock(key === 'winka-sihka' || key === 'tragedi' ? 0.85 : 1.2);
+      });
+    });
+
+    btnCloseGloss.addEventListener('click', () => {
+      glossPanel.classList.remove('visible');
+      vocabChips.forEach(c => c.classList.remove('selected'));
+    });
+
+    // Camera preset buttons
+    const camBtns = Array.from(document.querySelectorAll('.cam-btn'));
+    camBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.cam;
+        camBtns.forEach(b => b.classList.toggle('active', b === btn));
+        moveCameraTo(key);
+        triggerStoneKnock(1.0);
+      });
+    });
+
+    // Atmosphere mode buttons
+    const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        const isCrimson = mode === 'crimson';
+        targetModeBlend = isCrimson ? 1.0 : 0.0;
+        document.body.classList.toggle('mode-crimson', isCrimson);
+        modeBtns.forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('active', active && !isCrimson);
+          b.classList.toggle('crimson-on', active && isCrimson);
+        });
+        showToast(isCrimson ? '氛围已切换：崩塌赤暮' : '氛围已切换：静谧展厅');
+        triggerStoneKnock(isCrimson ? 0.78 : 1.15);
+      });
+    });
+
+    // Keyboard shortcuts (H = Pure View, M = Sound)
+    window.addEventListener('keydown', e => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'h') {
+        setPureMode(!document.body.classList.contains('pure-mode'));
+      } else if (k === 'm') {
+        toggleSound();
+      } else if (k === 'escape' && document.body.classList.contains('pure-mode')) {
+        setPureMode(false);
+      }
+    });
+
+    // =========================================================================
+    // 12. ROBUST RESIZE HANDLER (STRICT RENDERER + COMPOSER + DPR SYNC)
+    // =========================================================================
+    function handleResize() {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      const dpr = getDPR();
+
+      camera.aspect = w / h;
+      camera.fov = isPortrait() ? 52 : 42;
+      camera.updateProjectionMatrix();
+
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h);
+
+      // Sync EffectComposer pixelRatio & size (automatically updates UnrealBloomPass & OutputPass)
+      composer.setPixelRatio(dpr);
+      composer.setSize(w, h);
+    }
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
+
+    // =========================================================================
+    // 13. ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function updateDust(cloud, dt, t, driftX) {
+      const posAttr = cloud.geo.attributes.position;
+      const arr = posAttr.array;
+      const n = cloud.speeds.length;
+      for (let i = 0; i < n; i++) {
+        const idx = i * 3;
+        arr[idx] += Math.sin(t * 0.45 + cloud.phases[i]) * 0.0028 + driftX * dt;
+        arr[idx + 1] += cloud.speeds[i] * dt;
+        arr[idx + 2] += Math.cos(t * 0.38 + cloud.phases[i]) * 0.0024;
+        if (arr[idx + 1] > cloud.yMax) {
+          arr[idx + 1] = cloud.yMin;
+        }
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Smooth atmosphere interpolation
+      if (Math.abs(modeBlend - targetModeBlend) > 0.0005) {
+        modeBlend += (targetModeBlend - modeBlend) * Math.min(1, dt * 3.2);
+        applyAtmosphere(modeBlend);
+      }
+
+      // Smooth cubic ease camera transition
+      if (camAnim) {
+        camAnim.t += dt / camAnim.duration;
+        const p = Math.min(1, camAnim.t);
+        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        camera.position.lerpVectors(camAnim.startPos, camAnim.goalPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.goalTarget, ease);
+        if (p >= 1) camAnim = null;
+      }
+
+      controls.update();
+
+      // Gentle architectural suspension breath on the staircase slabs
+      for (const item of animatedSlabs) {
+        const wave = Math.sin(elapsed * 0.72 + item.phase);
+        const wave2 = Math.cos(elapsed * 0.54 + item.phase * 1.3);
+        item.mesh.position.y = item.basePos.y + wave * item.amp;
+        item.mesh.rotation.x = item.baseRot.x + wave2 * item.rotAmp;
+        item.mesh.rotation.z = item.baseRot.z + wave * item.rotAmp * 0.85;
+      }
+      summitLink.position.y = 10.45 + Math.sin(elapsed * 0.72) * 0.025;
+
+      // Weightless tumbling drift on shattered letter fragments
+      for (const s of floatingShards) {
+        s.mesh.position.y = s.basePos.y + Math.sin(elapsed * 0.9 + s.phase) * s.floatAmp;
+        s.mesh.rotation.x += s.rotSpeed.x * dt;
+        s.mesh.rotation.y += s.rotSpeed.y * dt;
+        s.mesh.rotation.z += s.rotSpeed.z * dt;
+      }
+
+      // Volumetric light beam shimmer & subtle chasm breath
+      rayUniforms.uTime.value = elapsed;
+      fissureDisc.rotation.z = Math.sin(elapsed * 0.14) * 0.04;
+      abyssLight.intensity = THREE.MathUtils.lerp(12, 22, modeBlend) * (0.92 + 0.08 * Math.sin(elapsed * 1.8));
+
+      // Floating gold & crimson dust motes
+      updateDust(goldDust, dt, elapsed, 0.03);
+      updateDust(crimsonDust, dt, elapsed, -0.025);
+
+      composer.render();
+    }
+
+    applyAtmosphere(0.0);
+    animate();
+
+    // Dismiss loading veil once first frame has painted
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById('loading-veil').classList.add('hidden');
+      });
+    });
+  </script>
+</body>
+</html>
