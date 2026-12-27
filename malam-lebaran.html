@@ -639,9 +639,9 @@
         top: auto;
         right: 10px;
         left: 10px;
-        bottom: calc(122px + var(--safe-bottom));
+        bottom: calc(116px + var(--safe-bottom));
         width: auto;
-        max-height: 40vh;
+        max-height: 35vh;
         transform-origin: bottom center;
         transform: translateY(14px) scale(0.98);
       }
@@ -1234,7 +1234,8 @@
     // 1G. Distant Tropical Palm & Volcano Horizon Silhouette Texture
     function createHorizonSilhouetteTexture() {
       const w = 2048;
-      const h = 320;
+      const h = 420;
+      const baseLine = Math.floor(h * 0.56); // solid dark earth below baseLine eliminates any horizon sky gap
       const c = document.createElement('canvas');
       c.width = w;
       c.height = h;
@@ -1242,41 +1243,45 @@
       ctx.clearRect(0, 0, w, h);
 
       // Far volcanic mountain ridge (layered cones reminiscent of Java/Sumatra)
-      const gradFar = ctx.createLinearGradient(0, 60, 0, h);
-      gradFar.addColorStop(0, 'rgba(20, 29, 44, 0.88)');
-      gradFar.addColorStop(1, 'rgba(13, 20, 32, 0.98)');
+      const gradFar = ctx.createLinearGradient(0, 24, 0, h);
+      gradFar.addColorStop(0, 'rgba(22, 33, 50, 0.90)');
+      gradFar.addColorStop(0.56, 'rgba(15, 24, 38, 0.99)');
+      gradFar.addColorStop(1, 'rgba(12, 20, 32, 1.0)');
       ctx.fillStyle = gradFar;
       ctx.beginPath();
       ctx.moveTo(0, h);
       for (let x = 0; x <= w; x += 6) {
         const u = x / w;
-        let ridge = 48 + Math.sin(u * Math.PI * 4) * 14 + Math.sin(u * Math.PI * 10 + 1.2) * 8;
+        let ridge = 42 + Math.sin(u * Math.PI * 4) * 12 + Math.sin(u * Math.PI * 10 + 1.2) * 7;
         // Volcano 1 (left-back)
         const d1 = Math.abs(u - 0.24);
-        if (d1 < 0.14) ridge += Math.pow(1 - d1 / 0.14, 1.85) * 142;
+        if (d1 < 0.14) ridge += Math.pow(1 - d1 / 0.14, 1.85) * 140;
         // Volcano 2 (right-back, gentler twin peak)
         const d2 = Math.abs(u - 0.72);
-        if (d2 < 0.13) ridge += Math.pow(1 - d2 / 0.13, 1.7) * 124;
+        if (d2 < 0.13) ridge += Math.pow(1 - d2 / 0.13, 1.7) * 122;
         // Volcano 3 (subtle distant cone)
         const d3 = Math.abs(u - 0.88);
-        if (d3 < 0.09) ridge += Math.pow(1 - d3 / 0.09, 1.8) * 84;
-        // Keep center behind moon slightly lower for sublime open sky breathing room
+        if (d3 < 0.09) ridge += Math.pow(1 - d3 / 0.09, 1.8) * 82;
+        // Gentle smooth saddle behind moon (no sharp notch)
         const dCenter = Math.abs(u - 0.5);
-        if (dCenter < 0.14) ridge *= 0.62 + (dCenter / 0.14) * 0.38;
-        ctx.lineTo(x, h - ridge);
+        if (dCenter < 0.16) {
+          const s = THREE.MathUtils.smoothstep(dCenter, 0.0, 0.16);
+          ridge *= 0.76 + s * 0.24;
+        }
+        ctx.lineTo(x, baseLine - ridge);
       }
       ctx.lineTo(w, h);
       ctx.closePath();
       ctx.fill();
 
       // Closer dark tropical treeline & slender coconut palm silhouettes
-      ctx.fillStyle = 'rgba(10, 16, 25, 0.96)';
+      ctx.fillStyle = 'rgba(12, 20, 31, 0.99)';
       ctx.beginPath();
       ctx.moveTo(0, h);
       for (let x = 0; x <= w; x += 4) {
         const u = x / w;
-        const bush = 26 + noise2D(u * 46, 2.3) * 24 + Math.sin(u * Math.PI * 16) * 6;
-        ctx.lineTo(x, h - bush);
+        const bush = 22 + noise2D(u * 46, 2.3) * 20 + Math.sin(u * Math.PI * 16) * 5;
+        ctx.lineTo(x, baseLine - bush);
       }
       ctx.lineTo(w, h);
       ctx.closePath();
@@ -1285,17 +1290,16 @@
       // Coconut palms scattered in clusters along flanks (leaving moon center clear)
       const rng = seededRandom(7788);
       for (let i = 0; i < 64; i++) {
-        let u = rng();
-        // Keep central 0.42..0.58 much sparser so the low moon shines unobstructed
+        const u = rng();
         if (u > 0.43 && u < 0.57 && rng() < 0.78) continue;
         const baseX = u * w;
-        const baseY = h - 24;
+        const baseY = baseLine - 18;
         const trunkH = 38 + rng() * 54;
         const lean = (rng() - 0.5) * 26;
         const topX = baseX + lean;
         const topY = baseY - trunkH;
 
-        ctx.strokeStyle = 'rgba(9, 15, 24, 0.96)';
+        ctx.strokeStyle = 'rgba(11, 18, 28, 0.98)';
         ctx.lineWidth = 2.0 + rng() * 1.6;
         ctx.beginPath();
         ctx.moveTo(baseX, baseY);
@@ -1611,18 +1615,18 @@
 
     // Distant volcanic mountain & tropical coconut palm silhouette ring
     const horizonTex = createHorizonSilhouetteTexture();
-    const horizonGeo = new THREE.CylinderGeometry(58, 58, 12.2, 64, 1, true);
+    const horizonGeo = new THREE.CylinderGeometry(58, 58, 22.0, 64, 1, true);
     const horizonMat = new THREE.MeshBasicMaterial({
       map: horizonTex,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.94,
       side: THREE.BackSide,
       depthWrite: false,
       fog: true
     });
     const horizonRing = new THREE.Mesh(horizonGeo, horizonMat);
-    horizonRing.position.y = 3.2;
-    horizonRing.rotation.y = Math.PI; // align central dip directly behind the moon
+    horizonRing.position.y = 1.6;
+    horizonRing.rotation.y = Math.PI; // align central saddle directly behind the moon
     scene.add(horizonRing);
 
     // =========================================================================
@@ -2047,7 +2051,9 @@
       side: THREE.DoubleSide,
       roughness: 0.62,
       metalness: 0.04,
-      color: 0x9ab8aa
+      color: 0xb6d6c6,
+      emissive: 0x1b332d,
+      emissiveIntensity: 0.48
     });
 
     // Tapered curved branch geometry along a CatmullRomCurve3
@@ -2453,8 +2459,8 @@
       panorama: {
         pos: new THREE.Vector3(0.45, 2.25, 7.65),
         target: new THREE.Vector3(-0.15, 2.25, -2.6),
-        posMobile: new THREE.Vector3(0.42, 2.35, 9.25),
-        targetMobile: new THREE.Vector3(-0.12, 2.30, -2.6)
+        posMobile: new THREE.Vector3(0.42, 2.55, 8.85),
+        targetMobile: new THREE.Vector3(-0.12, 1.88, -2.6)
       },
       grave: {
         pos: new THREE.Vector3(1.52, 1.62, 2.68),
@@ -2463,10 +2469,10 @@
         targetMobile: new THREE.Vector3(-0.28, 1.12, 0.42)
       },
       moon: {
-        pos: new THREE.Vector3(-1.38, 1.48, 3.65),
-        target: new THREE.Vector3(0.32, 4.95, -12.5),
-        posMobile: new THREE.Vector3(-1.45, 1.56, 4.35),
-        targetMobile: new THREE.Vector3(0.32, 4.85, -12.5)
+        pos: new THREE.Vector3(-1.12, 1.38, 3.92),
+        target: new THREE.Vector3(-0.08, 3.72, -10.5),
+        posMobile: new THREE.Vector3(-1.22, 1.48, 4.55),
+        targetMobile: new THREE.Vector3(-0.08, 3.72, -10.5)
       }
     };
 
